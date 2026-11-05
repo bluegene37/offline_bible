@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:offline_bible/core/constants/app_constants.dart';
 import 'package:offline_bible/core/utils/date_utils.dart';
 
 void main() {
@@ -41,6 +42,13 @@ void main() {
       // in quick succession shared an id and one overwrote the other.
       final ids = List.generate(500, (_) => DateUtils.generateUniqueId());
       expect(ids.toSet().length, ids.length);
+    });
+  });
+
+  // Gene - Nov 05, 2026: Added unit test verifying light mode is the default theme preference
+  group('Default Theme', () {
+    test('default theme preference is light mode', () {
+      expect(AppConstants.defaultThemePref, 'light');
     });
   });
 }

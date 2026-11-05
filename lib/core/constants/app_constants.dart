@@ -11,6 +11,8 @@ class AppConstants {
   static const double maxLineHeight = 2.0;
   static const String defaultFont = 'Raleway';
   static const String defaultColorTheme = 'Black';
+  // Gene - Nov 05, 2026: Default theme preference set to light mode
+  static const String defaultThemePref = 'light';
 
   // Database box names
   static const String settingsBox = 'settingsDB';

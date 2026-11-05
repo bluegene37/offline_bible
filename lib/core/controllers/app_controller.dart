@@ -26,7 +26,9 @@ class AppController extends GetxController {
   final RxDouble lineHeight = AppConstants.defaultLineHeight.obs;
 
   /// 'system' | 'light' | 'dark'
-  final RxString themePref = 'system'.obs;
+  // Gene - Nov 05, 2026: Changed default theme preference to light mode
+  // final RxString themePref = 'system'.obs;
+  final RxString themePref = AppConstants.defaultThemePref.obs;
 
   /// Effective dark flag for the currently applied theme. Kept in sync with
   /// [themePref] and, in system mode, the platform brightness.
@@ -203,7 +205,9 @@ class AppController extends GetxController {
     // Migrate from the old boolean dark-mode setting.
     final oldBool = StorageService.getSetting<bool?>('themeMode', null);
     if (oldBool != null) return oldBool ? 'dark' : 'light';
-    return 'system';
+    // Gene - Nov 05, 2026: Default to light mode instead of system mode
+    // return 'system';
+    return AppConstants.defaultThemePref;
   }
 
   double _loadFontSize() {
