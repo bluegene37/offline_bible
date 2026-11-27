@@ -4,7 +4,11 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:flutter/services.dart' show rootBundle;
+// Gene - Nov, 27, 2026: Import kIsWeb and MethodChannel/MissingPluginException for iOS iCloud backup exclusion
+// import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart'
+    show MethodChannel, MissingPluginException, rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
@@ -27,6 +31,10 @@ class BibleVersion {
 
 class VersionService {
   static const String _downloadBaseUrl = 'https://api.getbible.net/v2';
+  // Gene - Nov, 27, 2026: Native iOS channel to mark downloaded translations excluded from iCloud backup
+  static const MethodChannel _storageChannel =
+      MethodChannel('dev.genexis.offlinebible/storage');
+  static bool _iosMigrationChecked = false;
 
   static const List<BibleVersion> catalog = [
     BibleVersion(
@@ -82,13 +90,81 @@ class VersionService {
     );
   }
 
+  // Gene - Nov, 27, 2026: Store downloaded iOS translations in Application Support excluded from iCloud backup (Guideline 2.23) and migrate legacy Documents/bibles
+  // static Future<Directory> _biblesDir() async {
+  //   final docs = await getApplicationDocumentsDirectory();
+  //   final dir = Directory('${docs.path}/bibles');
+  //   if (!await dir.exists()) {
+  //     await dir.create(recursive: true);
+  //   }
+  //   return dir;
+  // }
   static Future<Directory> _biblesDir() async {
+    if (!kIsWeb && Platform.isIOS) {
+      final support = await getApplicationSupportDirectory();
+      final dir = Directory('${support.path}/bibles');
+      if (!await dir.exists()) {
+        await dir.create(recursive: true);
+      }
+      await _excludeFromBackup(dir.path);
+      if (!_iosMigrationChecked) {
+        _iosMigrationChecked = true;
+        await _migrateLegacyIosBibles(dir);
+      }
+      return dir;
+    }
+
     final docs = await getApplicationDocumentsDirectory();
     final dir = Directory('${docs.path}/bibles');
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
     return dir;
+  }
+
+  /// Marks [path] as excluded from iCloud/iTunes backup on iOS. Best-effort so
+  /// headless tests and unsupported platforms never fail.
+  static Future<void> _excludeFromBackup(String path) async {
+    if (kIsWeb || !Platform.isIOS) return;
+    try {
+      await _storageChannel.invokeMethod<bool>(
+        'excludeFromBackup',
+        {'path': path},
+      );
+    } on MissingPluginException {
+      // Headless or test environment without native channel registered.
+    } catch (_) {
+      // Non-fatal: storage continues working even if attribute call fails.
+    }
+  }
+
+  /// Moves downloaded translations from legacy Documents/bibles into the
+  /// backup-excluded Application Support/bibles directory once per session.
+  static Future<void> _migrateLegacyIosBibles(Directory targetDir) async {
+    try {
+      final docs = await getApplicationDocumentsDirectory();
+      final legacyDir = Directory('${docs.path}/bibles');
+      if (!await legacyDir.exists()) return;
+
+      await for (final entity in legacyDir.list()) {
+        if (entity is! File || !entity.path.endsWith('.json')) continue;
+        final fileName = entity.uri.pathSegments.last;
+        final destination = File('${targetDir.path}/$fileName');
+        if (await destination.exists()) {
+          await entity.delete();
+          continue;
+        }
+        try {
+          await entity.rename(destination.path);
+        } on FileSystemException {
+          await entity.copy(destination.path);
+          await entity.delete();
+        }
+        await _excludeFromBackup(destination.path);
+      }
+    } catch (_) {
+      // Best-effort migration; do not block app usage if cleanup fails.
+    }
   }
 
   static Future<File> versionFile(String abbrev) async {
@@ -198,9 +274,20 @@ class VersionService {
     // truncated file that `isAvailable` would report as a usable translation.
     final partial = await _partialFile(abbrev);
     final target = await versionFile(abbrev);
+    // Gene - Nov, 27, 2026: Ensure newly downloaded translation file is excluded from iCloud backup on iOS
+    // try {
+    //   await partial.writeAsString(normalized, flush: true);
+    //   await partial.rename(target.path);
+    // } catch (e) {
+    //   if (await partial.exists()) {
+    //     await partial.delete();
+    //   }
+    //   rethrow;
+    // }
     try {
       await partial.writeAsString(normalized, flush: true);
       await partial.rename(target.path);
+      await _excludeFromBackup(target.path);
     } catch (e) {
       if (await partial.exists()) {
         await partial.delete();

@@ -11,7 +11,9 @@ void main() {
   });
 
   group('NoteEditorSheet layout tests', () {
-    testWidgets('Renders properly without overflow on small screen with keyboard', (tester) async {
+    testWidgets(
+        'Renders properly without overflow on small screen with keyboard',
+        (tester) async {
       tester.view.physicalSize = const Size(360, 640);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -50,7 +52,9 @@ void main() {
       expect(tfAfter.height, greaterThan(100.0));
     });
 
-    testWidgets('Provides plenty of multiline room on standard phone with keyboard', (tester) async {
+    testWidgets(
+        'Provides plenty of multiline room on standard phone with keyboard',
+        (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -92,7 +96,8 @@ void main() {
       expect(tfAfter.height, greaterThan(200.0));
 
       // Test multiline text input
-      const testText = 'Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8';
+      const testText =
+          'Line 1\nLine 2\nLine 3\nLine 4\nLine 5\nLine 6\nLine 7\nLine 8';
       await tester.enterText(find.byType(TextField), testText);
       await tester.pump();
 

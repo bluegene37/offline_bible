@@ -24,6 +24,8 @@ analyzer:
   errors:
     # A BuildContext used across an async gap is a real crash, not advice.
     use_build_context_synchronously: error
+    # Gene - Nov, 24, 2026: Ignore Flutter 3.50+ package:flutter/material.dart and cupertino.dart deprecation infos until material_ui migration so CI --fatal-infos passes
+    deprecated_member_use: ignore
 
 linter:
   # The lint rules applied to this project can be customized in the

@@ -57,16 +57,33 @@ class SearchPage extends StatelessWidget {
         ));
   }
 
+  // Gene - Nov, 27, 2026: Replace fixed Row with Wrap so filter chips wrap cleanly on narrow phones and large Dynamic Type scales
+  // Widget _buildFilterChips(
+  //     AppController appController, BibleSearchController searchController) {
+  //   return Container(
+  //     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+  //     child: Row(
+  //       children: [
+  //         _buildFilterChip('All', searchController, appController),
+  //         const SizedBox(width: 8),
+  //         _buildFilterChip('Old Testament', searchController, appController),
+  //         const SizedBox(width: 8),
+  //         _buildFilterChip('New Testament', searchController, appController),
+  //       ],
+  //     ),
+  //   );
+  // }
   Widget _buildFilterChips(
       AppController appController, BibleSearchController searchController) {
     return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
         children: [
           _buildFilterChip('All', searchController, appController),
-          const SizedBox(width: 8),
           _buildFilterChip('Old Testament', searchController, appController),
-          const SizedBox(width: 8),
           _buildFilterChip('New Testament', searchController, appController),
         ],
       ),

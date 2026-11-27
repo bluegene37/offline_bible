@@ -120,17 +120,35 @@ class SettingsPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Gene - Nov, 27, 2026: Wrap Verse of the Day header text in Expanded to avoid horizontal overflow at large text scales
+              // Row(
+              //   children: [
+              //     Icon(Icons.wb_sunny_rounded, size: 20, color: accentColor),
+              //     const SizedBox(width: 8),
+              //     Text(
+              //       'VERSE OF THE DAY',
+              //       style: TextStyle(
+              //         fontSize: 12,
+              //         fontWeight: FontWeight.bold,
+              //         letterSpacing: 1.2,
+              //         color: accentColor,
+              //       ),
+              //     ),
+              //   ],
+              // ),
               Row(
                 children: [
                   Icon(Icons.wb_sunny_rounded, size: 20, color: accentColor),
                   const SizedBox(width: 8),
-                  Text(
-                    'VERSE OF THE DAY',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.2,
-                      color: accentColor,
+                  Expanded(
+                    child: Text(
+                      'VERSE OF THE DAY',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
+                        color: accentColor,
+                      ),
                     ),
                   ),
                 ],
@@ -157,35 +175,73 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.copy_rounded, size: 20),
-                    tooltip: 'Copy verse',
-                    onPressed: verseText == null
-                        ? null
-                        : () {
-                            Clipboard.setData(
-                                ClipboardData(text: '"$verseText" - $label'));
-                            Get.snackbar('Copied', 'Verse of the Day copied');
-                          },
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.share_rounded, size: 20),
-                    tooltip: 'Share verse',
-                    onPressed: verseText == null
-                        ? null
-                        : () => SharePlus.instance
-                            .share(ShareParams(text: '"$verseText" - $label')),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => appController.navigateToVerse(
-                        book, chapter, verseNumber),
-                    icon: const Icon(Icons.read_more_rounded, size: 18),
-                    label: const Text('Read chapter'),
-                  ),
-                ],
+              // Gene - Nov, 27, 2026: Use Wrap for Verse of the Day actions so narrow screens and large Dynamic Type never overflow
+              // Row(
+              //   mainAxisAlignment: MainAxisAlignment.end,
+              //   children: [
+              //     IconButton(
+              //       icon: const Icon(Icons.copy_rounded, size: 20),
+              //       tooltip: 'Copy verse',
+              //       onPressed: verseText == null
+              //           ? null
+              //           : () {
+              //               Clipboard.setData(
+              //                   ClipboardData(text: '"$verseText" - $label'));
+              //               Get.snackbar('Copied', 'Verse of the Day copied');
+              //             },
+              //     ),
+              //     IconButton(
+              //       icon: const Icon(Icons.share_rounded, size: 20),
+              //       tooltip: 'Share verse',
+              //       onPressed: verseText == null
+              //           ? null
+              //           : () => SharePlus.instance
+              //               .share(ShareParams(text: '"$verseText" - $label')),
+              //     ),
+              //     TextButton.icon(
+              //       onPressed: () => appController.navigateToVerse(
+              //           book, chapter, verseNumber),
+              //       icon: const Icon(Icons.read_more_rounded, size: 18),
+              //       label: const Text('Read chapter'),
+              //     ),
+              //   ],
+              // ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.copy_rounded, size: 20),
+                      tooltip: 'Copy verse',
+                      onPressed: verseText == null
+                          ? null
+                          : () {
+                              Clipboard.setData(
+                                  ClipboardData(text: '"$verseText" - $label'));
+                              Get.snackbar('Copied', 'Verse of the Day copied');
+                            },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.share_rounded, size: 20),
+                      tooltip: 'Share verse',
+                      onPressed: verseText == null
+                          ? null
+                          : () => SharePlus.instance.share(
+                              ShareParams(text: '"$verseText" - $label')),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => appController.navigateToVerse(
+                          book, chapter, verseNumber),
+                      icon: const Icon(Icons.read_more_rounded, size: 18),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('Read chapter'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -212,13 +268,30 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
+  // Gene - Nov, 27, 2026: Display active Bible version as subtitle instead of trailing text so ListTile does not overflow on narrow screens/large Dynamic Type
+  // Widget _buildVersionSection(AppController controller) {
+  //   final activeVersion =
+  //       VersionService.byAbbrev(controller.bibleVersion.value);
+  //   return ListTile(
+  //     leading: const Icon(Icons.menu_book_rounded),
+  //     title: const Text('Bible Version'),
+  //     trailing: Text(activeVersion.name),
+  //     onTap: () {
+  //       Get.bottomSheet(
+  //         const VersionManagerSheet(),
+  //         isScrollControlled: true,
+  //       );
+  //     },
+  //   );
+  // }
   Widget _buildVersionSection(AppController controller) {
     final activeVersion =
         VersionService.byAbbrev(controller.bibleVersion.value);
     return ListTile(
       leading: const Icon(Icons.menu_book_rounded),
       title: const Text('Bible Version'),
-      trailing: Text(activeVersion.name),
+      subtitle: Text(activeVersion.name),
+      trailing: const Icon(Icons.chevron_right),
       onTap: () {
         Get.bottomSheet(
           const VersionManagerSheet(),
@@ -233,10 +306,21 @@ class SettingsPage extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          // Gene - Nov, 27, 2026: Use Expanded on Font label instead of Spacer so narrow widths and large text scales do not overflow
+          // child: Row(
+          //   children: [
+          //     const Text('Font'),
+          //     const Spacer(),
+          //     SizedBox(
+          //       width: 160,
+          //       child: FontPicker(),
+          //     ),
+          //   ],
+          // ),
           child: Row(
             children: [
-              const Text('Font'),
-              const Spacer(),
+              const Expanded(child: Text('Font')),
+              const SizedBox(width: 12),
               SizedBox(
                 width: 160,
                 child: FontPicker(),
@@ -291,39 +375,112 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
+  // Gene - Nov, 27, 2026: Stack Theme label above SegmentedButton to prevent horizontal overflow on narrow screens and large iOS Dynamic Type
+  // Widget _buildAppearanceSection(
+  //     AppController controller, BuildContext context) {
+  //   return Column(
+  //     children: [
+  //       Padding(
+  //         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+  //         child: Row(
+  //           children: [
+  //             const Text('Theme'),
+  //             const Spacer(),
+  //             GetBuilder<AppController>(
+  //               builder: (controller) => SegmentedButton<String>(
+  //                 segments: const [
+  //                   ButtonSegment(
+  //                     value: 'system',
+  //                     label: Text('Auto'),
+  //                     icon: Icon(Icons.brightness_auto, size: 18),
+  //                   ),
+  //                   ButtonSegment(
+  //                     value: 'light',
+  //                     label: Text('Light'),
+  //                     icon: Icon(Icons.light_mode, size: 18),
+  //                   ),
+  //                   ButtonSegment(
+  //                     value: 'dark',
+  //                     label: Text('Dark'),
+  //                     icon: Icon(Icons.dark_mode, size: 18),
+  //                   ),
+  //                 ],
+  //                 selected: {controller.themePref.value},
+  //                 showSelectedIcon: false,
+  //                 onSelectionChanged: (selection) =>
+  //                     controller.setThemePref(selection.first, context),
+  //               ),
+  //             ),
+  //           ],
+  //         ),
+  //       ),
+  //       Padding(
+  //         padding: const EdgeInsets.all(16.0),
+  //         child: Column(
+  //           crossAxisAlignment: CrossAxisAlignment.start,
+  //           children: [
+  //             const Text('Theme Colors'),
+  //             const SizedBox(height: 10),
+  //             ColorPicker(),
+  //           ],
+  //         ),
+  //       ),
+  //     ],
+  //   );
+  // }
   Widget _buildAppearanceSection(
       AppController controller, BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text('Theme'),
-              const Spacer(),
-              GetBuilder<AppController>(
-                builder: (controller) => SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 'system',
-                      label: Text('Auto'),
-                      icon: Icon(Icons.brightness_auto, size: 18),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: GetBuilder<AppController>(
+                  builder: (controller) => SegmentedButton<String>(
+                    // Gene - Nov, 27, 2026: Scale down segment labels and tighten horizontal padding so SegmentedButton fits at 320px with large text scales
+                    style: const ButtonStyle(
+                      padding: WidgetStatePropertyAll(
+                        EdgeInsets.symmetric(horizontal: 6),
+                      ),
                     ),
-                    ButtonSegment(
-                      value: 'light',
-                      label: Text('Light'),
-                      icon: Icon(Icons.light_mode, size: 18),
-                    ),
-                    ButtonSegment(
-                      value: 'dark',
-                      label: Text('Dark'),
-                      icon: Icon(Icons.dark_mode, size: 18),
-                    ),
-                  ],
-                  selected: {controller.themePref.value},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (selection) =>
-                      controller.setThemePref(selection.first, context),
+                    segments: const [
+                      ButtonSegment(
+                        value: 'system',
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Auto'),
+                        ),
+                        icon: Icon(Icons.brightness_auto, size: 18),
+                      ),
+                      ButtonSegment(
+                        value: 'light',
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Light'),
+                        ),
+                        icon: Icon(Icons.light_mode, size: 18),
+                      ),
+                      ButtonSegment(
+                        value: 'dark',
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Dark'),
+                        ),
+                        icon: Icon(Icons.dark_mode, size: 18),
+                      ),
+                    ],
+                    selected: {controller.themePref.value},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (selection) =>
+                        controller.setThemePref(selection.first, context),
+                  ),
                 ),
               ),
             ],

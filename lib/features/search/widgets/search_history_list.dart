@@ -14,22 +14,45 @@ class SearchHistoryList extends StatelessWidget {
             Padding(
               padding:
                   const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              // Gene - Nov, 27, 2026: Wrap header title in Expanded so SearchHistoryList does not overflow on narrow screens or large Dynamic Type scales
+              // child: Row(
+              //   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              //   children: [
+              //     Text(
+              //       controller.searchHistory.isNotEmpty
+              //           ? 'Recent Searches'
+              //           : 'No Search History',
+              //       style: const TextStyle(
+              //           fontSize: 16.0, fontWeight: FontWeight.bold),
+              //     ),
+              //     if (controller.searchHistory.isNotEmpty)
+              //       TextButton.icon(
+              //         onPressed: () => controller.clearAllHistory(),
+              //         icon: const Icon(Icons.delete_sweep_rounded, size: 18),
+              //         label: const Text('Clear All'),
+              //       ),
+              //   ],
+              // ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    controller.searchHistory.isNotEmpty
-                        ? 'Recent Searches'
-                        : 'No Search History',
-                    style: const TextStyle(
-                        fontSize: 16.0, fontWeight: FontWeight.bold),
+                  Expanded(
+                    child: Text(
+                      controller.searchHistory.isNotEmpty
+                          ? 'Recent Searches'
+                          : 'No Search History',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 16.0, fontWeight: FontWeight.bold),
+                    ),
                   ),
-                  if (controller.searchHistory.isNotEmpty)
+                  if (controller.searchHistory.isNotEmpty) ...[
+                    const SizedBox(width: 8),
                     TextButton.icon(
                       onPressed: () => controller.clearAllHistory(),
                       icon: const Icon(Icons.delete_sweep_rounded, size: 18),
                       label: const Text('Clear All'),
                     ),
+                  ],
                 ],
               ),
             ),

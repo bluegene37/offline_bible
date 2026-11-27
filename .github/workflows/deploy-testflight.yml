@@ -54,6 +54,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # Gene - Nov, 24, 2026: Run static analysis before building TestFlight IPA
+      - name: Static code analysis
+        run: flutter analyze --fatal-infos
+
       - name: Run tests
         run: flutter test
 
@@ -76,14 +80,17 @@ jobs:
 
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
 
-          # Extract UUID from provisioning profile so Xcode can locate it
+          # Extract UUID, Name, and Team ID from provisioning profile so Xcode can locate it without hardcoding Team ID
           UUID=$(security cms -D -i "$PP_TEMP" | plutil -extract UUID raw -)
           PROFILE_NAME=$(security cms -D -i "$PP_TEMP" | plutil -extract Name raw -)
+          # Gene - Nov, 24, 2026: Extract Apple Team ID dynamically from the provisioning profile secret
+          TEAM_ID=$(security cms -D -i "$PP_TEMP" | plutil -extract TeamIdentifier.0 raw -)
 
           cp "$PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
           echo "Installed Profile: $PROFILE_NAME (UUID: $UUID)"
           echo "profile_uuid=$UUID" >> "$GITHUB_ENV"
           echo "profile_name=$PROFILE_NAME" >> "$GITHUB_ENV"
+          echo "team_id=$TEAM_ID" >> "$GITHUB_ENV"
 
       - name: Generate ExportOptions.plist
         run: |
@@ -93,9 +100,9 @@ jobs:
           <plist version="1.0">
           <dict>
               <key>method</key>
-              <string>app-store</string>
+              <string>app-store-connect</string>
               <key>teamID</key>
-              <string>T7LB768N2Z</string>
+              <string>$team_id</string>
               <key>signingStyle</key>
               <string>manual</string>
               <key>destination</key>
@@ -107,11 +114,14 @@ jobs:
               </dict>
               <key>manageAppVersionAndBuildNumber</key>
               <false/>
+              <key>stripSwiftSymbols</key>
+              <true/>
+              <key>uploadSymbols</key>
+              <true/>
           </dict>
           </plist>
           EOF
-          echo "Generated ios/ExportOptions.plist:"
-          cat ios/ExportOptions.plist
+          echo "Generated ios/ExportOptions.plist"
 
       # Gene - Oct 07, 2026: Enable auto-increment build number on automatic push events as well as workflow_dispatch
       # - name: Build iOS IPA
@@ -151,8 +161,10 @@ jobs:
         run: |
           if [ "${{ github.event.inputs.auto_increment_build }}" != "false" ]; then
             VERSION_NAME=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)
-            # Use offset + run_number so build number is always safely incremental
-            BUILD_NUMBER=$(( 10 + ${{ github.run_number }} ))
+            # Gene - Nov, 24, 2026: Base auto-increment on pubspec.yaml build number so CFBundleVersion never drops below local releases
+            # BUILD_NUMBER=$(( 10 + ${{ github.run_number }} ))
+            BASE_BUILD=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f2)
+            BUILD_NUMBER=$(( BASE_BUILD + ${{ github.run_number }} ))
             echo "Building $VERSION_NAME+$BUILD_NUMBER"
             flutter build ipa --release --no-codesign \
               --build-name="$VERSION_NAME" \

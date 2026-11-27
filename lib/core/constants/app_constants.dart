@@ -10,7 +10,9 @@ class AppConstants {
   static const double minLineHeight = 1.2;
   static const double maxLineHeight = 2.0;
   static const String defaultFont = 'Raleway';
-  static const String defaultColorTheme = 'Black';
+  // Gene - Nov, 27, 2026: Align default accent color key with AppColors.themeColors so ColorPicker shows an active selection on fresh install
+  // static const String defaultColorTheme = 'Black';
+  static const String defaultColorTheme = 'Sapphire';
   // Gene - Nov 05, 2026: Default theme preference set to light mode
   static const String defaultThemePref = 'light';
 
