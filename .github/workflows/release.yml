@@ -262,12 +262,17 @@ jobs:
         run: |
           PP_TEMP="$RUNNER_TEMP/profile.mobileprovision"
           echo "$PROVISION_PROFILE_BASE64" | base64 --decode > "$PP_TEMP"
+          # Gene - Dec, 2, 2026: Install provisioning profile to both Xcode 16+ UserData and legacy MobileDevice directories
+          # mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          mkdir -p ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles
           UUID=$(security cms -D -i "$PP_TEMP" | plutil -extract UUID raw -)
           PROFILE_NAME=$(security cms -D -i "$PP_TEMP" | plutil -extract Name raw -)
           # Gene - Nov, 24, 2026: Extract Apple Team ID dynamically from provisioning profile secret
           TEAM_ID=$(security cms -D -i "$PP_TEMP" | plutil -extract TeamIdentifier.0 raw -)
+          # cp "$PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
           cp "$PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
+          cp "$PP_TEMP" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/"$UUID.mobileprovision"
           echo "Installed Profile: $PROFILE_NAME (UUID: $UUID)"
           echo "profile_uuid=$UUID" >> "$GITHUB_ENV"
           echo "profile_name=$PROFILE_NAME" >> "$GITHUB_ENV"
@@ -339,10 +344,16 @@ jobs:
               --obfuscate --split-debug-info=build/symbols/ios
           fi
 
+      # Gene - Dec, 2, 2026: Require both signing certificate and provisioning profile secrets before exporting signed IPA
+      # - name: Export and Sign IPA
+      #   if: env.P12_BASE64 != ''
+      #   env:
+      #     P12_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
       - name: Export and Sign IPA
-        if: env.P12_BASE64 != ''
+        if: env.P12_BASE64 != '' && env.PROVISION_PROFILE_BASE64 != ''
         env:
           P12_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
         run: |
           xcodebuild -exportArchive \
             -archivePath build/ios/archive/Runner.xcarchive \

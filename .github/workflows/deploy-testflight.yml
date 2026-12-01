@@ -78,7 +78,10 @@ jobs:
           PP_TEMP="$RUNNER_TEMP/profile.mobileprovision"
           echo "$PROVISION_PROFILE_BASE64" | base64 --decode > "$PP_TEMP"
 
+          # Gene - Dec, 2, 2026: Install provisioning profile to both Xcode 16+ UserData and legacy MobileDevice directories
+          # mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          mkdir -p ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles
 
           # Extract UUID, Name, and Team ID from provisioning profile so Xcode can locate it without hardcoding Team ID
           UUID=$(security cms -D -i "$PP_TEMP" | plutil -extract UUID raw -)
@@ -86,7 +89,9 @@ jobs:
           # Gene - Nov, 24, 2026: Extract Apple Team ID dynamically from the provisioning profile secret
           TEAM_ID=$(security cms -D -i "$PP_TEMP" | plutil -extract TeamIdentifier.0 raw -)
 
+          # cp "$PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
           cp "$PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
+          cp "$PP_TEMP" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/"$UUID.mobileprovision"
           echo "Installed Profile: $PROFILE_NAME (UUID: $UUID)"
           echo "profile_uuid=$UUID" >> "$GITHUB_ENV"
           echo "profile_name=$PROFILE_NAME" >> "$GITHUB_ENV"

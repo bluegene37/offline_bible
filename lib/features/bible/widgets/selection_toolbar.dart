@@ -178,14 +178,33 @@ class SelectionToolbar extends StatelessWidget {
               _openNoteEditor(context, controller.textUnderline.toList());
             },
           ),
-          _buildActionButton(
-            context,
-            icon: Icons.share_rounded,
-            label: 'Share',
-            onTap: () {
-              HapticFeedback.selectionClick();
-              bibleController.shareVerses(controller.textUnderline.toList());
-            },
+          // Gene - Dec, 2, 2026: Compute RenderBox origin for iPadOS share sheet popover anchor
+          // _buildActionButton(
+          //   context,
+          //   icon: Icons.share_rounded,
+          //   label: 'Share',
+          //   onTap: () {
+          //     HapticFeedback.selectionClick();
+          //     bibleController.shareVerses(controller.textUnderline.toList());
+          //   },
+          // ),
+          Builder(
+            builder: (buttonContext) => _buildActionButton(
+              buttonContext,
+              icon: Icons.share_rounded,
+              label: 'Share',
+              onTap: () {
+                HapticFeedback.selectionClick();
+                final box = buttonContext.findRenderObject() as RenderBox?;
+                final origin = box != null && box.hasSize
+                    ? box.localToGlobal(Offset.zero) & box.size
+                    : null;
+                bibleController.shareVerses(
+                  controller.textUnderline.toList(),
+                  sharePositionOrigin: origin,
+                );
+              },
+            ),
           ),
           _buildActionButton(
             context,

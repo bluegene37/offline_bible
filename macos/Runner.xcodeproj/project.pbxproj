@@ -290,7 +290,6 @@
 //					};
 					33CC10EC2044A3C60003C045 = {
 						CreatedOnToolsVersion = 9.2;
-						DevelopmentTeam = T7LB768N2Z;
 						LastSwiftMigration = 1100;
 						ProvisioningStyle = Automatic;
 						SystemCapabilities = {
@@ -597,7 +596,6 @@
 // Gene - Oct, 07, 2026: Configured Apple Development Team for macOS Runner Profile configuration
 //				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = T7LB768N2Z;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -732,7 +730,6 @@
 // Gene - Oct, 07, 2026: Configured Apple Development Team for macOS Runner Debug configuration
 //				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = T7LB768N2Z;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -755,7 +752,6 @@
 // Gene - Oct, 07, 2026: Configured Apple Development Team for macOS Runner Release configuration
 //				CODE_SIGN_STYLE = Automatic;
 				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = T7LB768N2Z;
 				COMBINE_HIDPI_IMAGES = YES;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (

@@ -68,6 +68,10 @@ app.*.map.json
 **/ios/.symlinks/
 **/macos/Flutter/ephemeral/
 **/macos/Pods/
+# Gene - Dec, 2, 2026: Ignore local Xcode signing overrides and generated ExportOptions.plist containing Apple Team ID
+**/ios/Flutter/Local.xcconfig
+**/macos/Flutter/Local.xcconfig
+**/ios/ExportOptions.plist
 
 # Secrets, Environment & Signing Keys
 .env
@@ -95,6 +99,16 @@ GEMINI.md
 .cursor/
 .windsurf/
 .antigravity/
+# Gene - Dec, 2, 2026: Ignore additional AI tool directories and rule files
+.agents/
+.agent/
+.gemini/
+.superpowers/
+.omg/
+graphify-out/
+COPILOT.md
+.cursorrules
+.windsurfrules
 docs/
 plans/
 specs/

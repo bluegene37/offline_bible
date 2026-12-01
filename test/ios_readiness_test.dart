@@ -104,24 +104,56 @@ void main() {
 
         expect(tester.takeException(), isNull);
 
-        await tester.scrollUntilVisible(
-          find.text('Theme'),
-          200,
-          scrollable: find.byType(Scrollable).first,
+        // Gene - Dec, 2, 2026: Scroll outer ListView position directly so nested FontPreview SingleChildScrollView never intercepts drags on shorter Verse of the Day dates
+        // await tester.scrollUntilVisible(
+        //   find.text('Theme'),
+        //   200,
+        //   scrollable: find.byType(Scrollable).first,
+        // );
+        // await tester.pumpAndSettle();
+        // expect(tester.takeException(), isNull);
+        // expect(find.text('Theme'), findsOneWidget);
+        // expect(find.text('Auto'), findsOneWidget);
+        // expect(find.text('Light'), findsOneWidget);
+        // expect(find.text('Dark'), findsOneWidget);
+        //
+        // await tester.scrollUntilVisible(
+        //   find.text('App Version'),
+        //   200,
+        //   scrollable: find.byType(Scrollable).first,
+        // );
+        // await tester.pumpAndSettle();
+        // expect(tester.takeException(), isNull);
+        // expect(find.text('App Version'), findsOneWidget);
+        final listScrollable = tester.state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
         );
-        await tester.pumpAndSettle();
+        Future<void> scrollListTo(Finder target) async {
+          for (var i = 0; i < 40 && target.evaluate().isEmpty; i++) {
+            final next = (listScrollable.position.pixels + 200).clamp(
+              0.0,
+              listScrollable.position.maxScrollExtent,
+            );
+            listScrollable.position.jumpTo(next);
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            if (next >= listScrollable.position.maxScrollExtent) break;
+          }
+        }
+
+        await scrollListTo(find.text('Theme'));
         expect(tester.takeException(), isNull);
         expect(find.text('Theme'), findsOneWidget);
         expect(find.text('Auto'), findsOneWidget);
         expect(find.text('Light'), findsOneWidget);
         expect(find.text('Dark'), findsOneWidget);
 
-        await tester.scrollUntilVisible(
-          find.text('App Version'),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-        await tester.pumpAndSettle();
+        await scrollListTo(find.text('App Version'));
         expect(tester.takeException(), isNull);
         expect(find.text('App Version'), findsOneWidget);
       },

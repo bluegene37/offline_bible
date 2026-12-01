@@ -358,10 +358,22 @@ class BibleController extends GetxController {
     appController.clearTextSelection();
   }
 
-  void shareVerses(List<String> verseKeys) {
+  // Gene - Dec, 2, 2026: Accept optional sharePositionOrigin so iPadOS share sheets anchor to the tapped button
+  // void shareVerses(List<String> verseKeys) {
+  //   final text = _formatVerses(verseKeys);
+  //   if (text == null) return;
+  //   SharePlus.instance.share(ShareParams(text: text));
+  //   appController.clearTextSelection();
+  // }
+  void shareVerses(List<String> verseKeys, {Rect? sharePositionOrigin}) {
     final text = _formatVerses(verseKeys);
     if (text == null) return;
-    SharePlus.instance.share(ShareParams(text: text));
+    SharePlus.instance.share(
+      ShareParams(
+        text: text,
+        sharePositionOrigin: sharePositionOrigin,
+      ),
+    );
     appController.clearTextSelection();
   }
 

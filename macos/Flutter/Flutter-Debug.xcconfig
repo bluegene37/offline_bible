@@ -1,2 +1,4 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "ephemeral/Flutter-Generated.xcconfig"
+// Gene - Dec, 2, 2026: Load optional gitignored local signing settings (DEVELOPMENT_TEAM) for local Xcode builds
+#include? "Local.xcconfig"

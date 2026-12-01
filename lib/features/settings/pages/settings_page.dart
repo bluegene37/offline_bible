@@ -223,13 +223,35 @@ class SettingsPage extends StatelessWidget {
                               Get.snackbar('Copied', 'Verse of the Day copied');
                             },
                     ),
-                    IconButton(
-                      icon: const Icon(Icons.share_rounded, size: 20),
-                      tooltip: 'Share verse',
-                      onPressed: verseText == null
-                          ? null
-                          : () => SharePlus.instance.share(
-                              ShareParams(text: '"$verseText" - $label')),
+                    // Gene - Dec, 2, 2026: Provide sharePositionOrigin from Share button RenderBox for iPadOS popover anchoring
+                    // IconButton(
+                    //   icon: const Icon(Icons.share_rounded, size: 20),
+                    //   tooltip: 'Share verse',
+                    //   onPressed: verseText == null
+                    //       ? null
+                    //       : () => SharePlus.instance.share(
+                    //           ShareParams(text: '"$verseText" - $label')),
+                    // ),
+                    Builder(
+                      builder: (buttonContext) => IconButton(
+                        icon: const Icon(Icons.share_rounded, size: 20),
+                        tooltip: 'Share verse',
+                        onPressed: verseText == null
+                            ? null
+                            : () {
+                                final box = buttonContext.findRenderObject()
+                                    as RenderBox?;
+                                final origin = box != null && box.hasSize
+                                    ? box.localToGlobal(Offset.zero) & box.size
+                                    : null;
+                                SharePlus.instance.share(
+                                  ShareParams(
+                                    text: '"$verseText" - $label',
+                                    sharePositionOrigin: origin,
+                                  ),
+                                );
+                              },
+                      ),
                     ),
                     TextButton.icon(
                       onPressed: () => appController.navigateToVerse(
