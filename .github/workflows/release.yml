@@ -255,34 +255,100 @@ jobs:
           p12-file-base64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           p12-password: ${{ secrets.P12_PASSWORD }}
 
-      - name: Install Apple Provisioning Profile
-        if: env.PROVISION_PROFILE_BASE64 != ''
+      # Gene - Dec, 3, 2026: Support both app and VerseWidgetExtension provisioning profiles during release export
+      # - name: Install Apple Provisioning Profile
+      #   if: env.PROVISION_PROFILE_BASE64 != ''
+      #   env:
+      #     PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+      #   run: |
+      #     PP_TEMP="$RUNNER_TEMP/profile.mobileprovision"
+      #     echo "$PROVISION_PROFILE_BASE64" | base64 --decode > "$PP_TEMP"
+      #     # Gene - Dec, 2, 2026: Install provisioning profile to both Xcode 16+ UserData and legacy MobileDevice directories
+      #     # mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+      #     mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+      #     mkdir -p ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles
+      #     UUID=$(security cms -D -i "$PP_TEMP" | plutil -extract UUID raw -)
+      #     PROFILE_NAME=$(security cms -D -i "$PP_TEMP" | plutil -extract Name raw -)
+      #     # Gene - Nov, 24, 2026: Extract Apple Team ID dynamically from provisioning profile secret
+      #     TEAM_ID=$(security cms -D -i "$PP_TEMP" | plutil -extract TeamIdentifier.0 raw -)
+      #     # cp "$PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
+      #     cp "$PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
+      #     cp "$PP_TEMP" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/"$UUID.mobileprovision"
+      #     echo "Installed Profile: $PROFILE_NAME (UUID: $UUID)"
+      #     echo "profile_uuid=$UUID" >> "$GITHUB_ENV"
+      #     echo "profile_name=$PROFILE_NAME" >> "$GITHUB_ENV"
+      #     echo "team_id=$TEAM_ID" >> "$GITHUB_ENV"
+      - name: Install Apple Provisioning Profiles
+        if: env.PROVISION_PROFILE_BASE64 != '' && env.WIDGET_PROVISION_PROFILE_BASE64 != ''
         env:
           PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          WIDGET_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_WIDGET_PROVISION_PROFILE_BASE64 }}
         run: |
-          PP_TEMP="$RUNNER_TEMP/profile.mobileprovision"
-          echo "$PROVISION_PROFILE_BASE64" | base64 --decode > "$PP_TEMP"
-          # Gene - Dec, 2, 2026: Install provisioning profile to both Xcode 16+ UserData and legacy MobileDevice directories
-          # mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
           mkdir -p ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles
+
+          PP_TEMP="$RUNNER_TEMP/profile.mobileprovision"
+          echo "$PROVISION_PROFILE_BASE64" | base64 --decode > "$PP_TEMP"
           UUID=$(security cms -D -i "$PP_TEMP" | plutil -extract UUID raw -)
           PROFILE_NAME=$(security cms -D -i "$PP_TEMP" | plutil -extract Name raw -)
-          # Gene - Nov, 24, 2026: Extract Apple Team ID dynamically from provisioning profile secret
           TEAM_ID=$(security cms -D -i "$PP_TEMP" | plutil -extract TeamIdentifier.0 raw -)
-          # cp "$PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
           cp "$PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
           cp "$PP_TEMP" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/"$UUID.mobileprovision"
-          echo "Installed Profile: $PROFILE_NAME (UUID: $UUID)"
+          echo "Installed App Profile: $PROFILE_NAME (UUID: $UUID)"
+
+          WIDGET_PP_TEMP="$RUNNER_TEMP/widget_profile.mobileprovision"
+          echo "$WIDGET_PROVISION_PROFILE_BASE64" | base64 --decode > "$WIDGET_PP_TEMP"
+          WIDGET_UUID=$(security cms -D -i "$WIDGET_PP_TEMP" | plutil -extract UUID raw -)
+          WIDGET_PROFILE_NAME=$(security cms -D -i "$WIDGET_PP_TEMP" | plutil -extract Name raw -)
+          cp "$WIDGET_PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$WIDGET_UUID.mobileprovision"
+          cp "$WIDGET_PP_TEMP" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/"$WIDGET_UUID.mobileprovision"
+          echo "Installed Widget Profile: $WIDGET_PROFILE_NAME (UUID: $WIDGET_UUID)"
+
           echo "profile_uuid=$UUID" >> "$GITHUB_ENV"
           echo "profile_name=$PROFILE_NAME" >> "$GITHUB_ENV"
+          echo "widget_profile_name=$WIDGET_PROFILE_NAME" >> "$GITHUB_ENV"
           echo "team_id=$TEAM_ID" >> "$GITHUB_ENV"
 
       # Gene - Nov, 24, 2026: Gate ExportOptions.plist on provisioning profile availability and use dynamic team_id with app-store-connect options
+      # Gene - Dec, 3, 2026: Include VerseWidgetExtension profile mapping when both profiles are present
+      # - name: Generate ExportOptions.plist
+      #   if: env.PROVISION_PROFILE_BASE64 != ''
+      #   env:
+      #     PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+      #   run: |
+      #     cat <<EOF > ios/ExportOptions.plist
+      #     <?xml version="1.0" encoding="UTF-8"?>
+      #     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+      #     <plist version="1.0">
+      #     <dict>
+      #         <key>method</key>
+      #         <string>app-store-connect</string>
+      #         <key>teamID</key>
+      #         <string>${team_id}</string>
+      #         <key>signingStyle</key>
+      #         <string>manual</string>
+      #         <key>destination</key>
+      #         <string>export</string>
+      #         <key>provisioningProfiles</key>
+      #         <dict>
+      #             <key>dev.genexis.offlinebible</key>
+      #             <string>${profile_name}</string>
+      #         </dict>
+      #         <key>manageAppVersionAndBuildNumber</key>
+      #         <false/>
+      #         <key>stripSwiftSymbols</key>
+      #         <true/>
+      #         <key>uploadSymbols</key>
+      #         <true/>
+      #     </dict>
+      #     </plist>
+      #     EOF
+      #     echo "Generated ios/ExportOptions.plist"
       - name: Generate ExportOptions.plist
-        if: env.PROVISION_PROFILE_BASE64 != ''
+        if: env.PROVISION_PROFILE_BASE64 != '' && env.WIDGET_PROVISION_PROFILE_BASE64 != ''
         env:
           PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          WIDGET_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_WIDGET_PROVISION_PROFILE_BASE64 }}
         run: |
           cat <<EOF > ios/ExportOptions.plist
           <?xml version="1.0" encoding="UTF-8"?>
@@ -301,6 +367,8 @@ jobs:
               <dict>
                   <key>dev.genexis.offlinebible</key>
                   <string>${profile_name}</string>
+                  <key>dev.genexis.offlinebible.VerseWidget</key>
+                  <string>${widget_profile_name}</string>
               </dict>
               <key>manageAppVersionAndBuildNumber</key>
               <false/>
@@ -349,11 +417,18 @@ jobs:
       #   if: env.P12_BASE64 != ''
       #   env:
       #     P12_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+      # Gene - Dec, 3, 2026: Require widget provisioning profile alongside app profile and cert for IPA export
+      # - name: Export and Sign IPA
+      #   if: env.P12_BASE64 != '' && env.PROVISION_PROFILE_BASE64 != ''
+      #   env:
+      #     P12_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+      #     PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
       - name: Export and Sign IPA
-        if: env.P12_BASE64 != '' && env.PROVISION_PROFILE_BASE64 != ''
+        if: env.P12_BASE64 != '' && env.PROVISION_PROFILE_BASE64 != '' && env.WIDGET_PROVISION_PROFILE_BASE64 != ''
         env:
           P12_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
           PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          WIDGET_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_WIDGET_PROVISION_PROFILE_BASE64 }}
         run: |
           xcodebuild -exportArchive \
             -archivePath build/ios/archive/Runner.xcarchive \

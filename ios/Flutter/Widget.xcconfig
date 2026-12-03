@@ -1,0 +1,3 @@
+// Gene - Dec, 3, 2026: Shared Flutter version and optional local signing settings for VerseWidgetExtension
+#include "Generated.xcconfig"
+#include? "Local.xcconfig"

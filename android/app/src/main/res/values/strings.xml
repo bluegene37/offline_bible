@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gene - Dec, 3, 2026: Strings for the Verse of the Day Android home screen widget -->
+<resources>
+    <string name="widget_votd_label">Verse of the Day</string>
+    <string name="widget_votd_description">Daily Bible verse in your selected translation and theme.</string>
+</resources>

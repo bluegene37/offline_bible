@@ -20,12 +20,14 @@
 			</array>
 		</dict>
 		<!-- Gene - Nov 05, 2026: Declare user defaults access for local user settings and reading preferences -->
+		<!-- Gene - Dec, 3, 2026: Add App Group UserDefaults reason 1C8F.1 for widget sync -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+				<string>1C8F.1</string>
 			</array>
 		</dict>
 		<!-- Gene - Nov 05, 2026: Declare system boot time access for wakelock and audio playback elapsed time -->

@@ -1,0 +1,512 @@
+import 'package:flutter/material.dart';
+import '../../../core/theme/app_colors.dart';
+
+// Gene - Dec, 3, 2026: Shared 365-day Verse of the Day schedule and widget payload builder
+class VerseReference {
+  final String book;
+  final int chapter;
+  final int verse;
+
+  const VerseReference(this.book, this.chapter, this.verse);
+
+  String get label => '$book $chapter:$verse';
+
+  @override
+  bool operator ==(Object other) {
+    return other is VerseReference &&
+        other.book == book &&
+        other.chapter == chapter &&
+        other.verse == verse;
+  }
+
+  @override
+  int get hashCode => Object.hash(book, chapter, verse);
+}
+
+class VerseOfTheDayService {
+  static const List<VerseReference> references = [
+    VerseReference('John', 3, 16),
+    VerseReference('Philippians', 4, 13),
+    VerseReference('Psalms', 23, 1),
+    VerseReference('Proverbs', 3, 5),
+    VerseReference('Romans', 8, 28),
+    VerseReference('Jeremiah', 29, 11),
+    VerseReference('Isaiah', 41, 10),
+    VerseReference('Matthew', 11, 28),
+    VerseReference('2 Timothy', 1, 7),
+    VerseReference('Joshua', 1, 9),
+    VerseReference('Psalms', 1, 1),
+    VerseReference('Matthew', 4, 4),
+    VerseReference('Genesis', 1, 1),
+    VerseReference('Romans', 1, 16),
+    VerseReference('Psalms', 1, 2),
+    VerseReference('Matthew', 5, 6),
+    VerseReference('Genesis', 1, 27),
+    VerseReference('Romans', 5, 1),
+    VerseReference('Psalms', 3, 3),
+    VerseReference('Matthew', 5, 8),
+    VerseReference('Genesis', 15, 1),
+    VerseReference('Romans', 5, 8),
+    VerseReference('Psalms', 4, 8),
+    VerseReference('Matthew', 5, 9),
+    VerseReference('Genesis', 28, 15),
+    VerseReference('Romans', 8, 1),
+    VerseReference('Psalms', 5, 3),
+    VerseReference('Matthew', 5, 14),
+    VerseReference('Genesis', 50, 20),
+    VerseReference('Romans', 8, 18),
+    VerseReference('Psalms', 8, 1),
+    VerseReference('Matthew', 5, 16),
+    VerseReference('Exodus', 14, 14),
+    VerseReference('Romans', 8, 31),
+    VerseReference('Psalms', 9, 9),
+    VerseReference('Matthew', 5, 44),
+    VerseReference('Exodus', 15, 2),
+    VerseReference('Romans', 8, 37),
+    VerseReference('Psalms', 9, 10),
+    VerseReference('Matthew', 6, 21),
+    VerseReference('Exodus', 33, 14),
+    VerseReference('Romans', 8, 38),
+    VerseReference('Psalms', 16, 8),
+    VerseReference('Matthew', 6, 33),
+    VerseReference('Numbers', 6, 24),
+    VerseReference('Romans', 10, 9),
+    VerseReference('Psalms', 16, 11),
+    VerseReference('Matthew', 6, 34),
+    VerseReference('Numbers', 6, 25),
+    VerseReference('Romans', 12, 1),
+    VerseReference('Psalms', 18, 1),
+    VerseReference('Matthew', 7, 7),
+    VerseReference('Numbers', 6, 26),
+    VerseReference('Romans', 12, 2),
+    VerseReference('Psalms', 18, 2),
+    VerseReference('Matthew', 7, 12),
+    VerseReference('Deuteronomy', 4, 29),
+    VerseReference('Romans', 12, 12),
+    VerseReference('Psalms', 18, 30),
+    VerseReference('Matthew', 11, 29),
+    VerseReference('Deuteronomy', 6, 5),
+    VerseReference('Romans', 15, 13),
+    VerseReference('Psalms', 19, 1),
+    VerseReference('Matthew', 11, 30),
+    VerseReference('Deuteronomy', 7, 9),
+    VerseReference('1 Corinthians', 10, 13),
+    VerseReference('Psalms', 19, 14),
+    VerseReference('Matthew', 17, 20),
+    VerseReference('Deuteronomy', 31, 6),
+    VerseReference('1 Corinthians', 10, 31),
+    VerseReference('Psalms', 20, 7),
+    VerseReference('Matthew', 18, 20),
+    VerseReference('Deuteronomy', 31, 8),
+    VerseReference('1 Corinthians', 13, 4),
+    VerseReference('Psalms', 23, 2),
+    VerseReference('Matthew', 19, 26),
+    VerseReference('Deuteronomy', 33, 27),
+    VerseReference('1 Corinthians', 13, 13),
+    VerseReference('Psalms', 23, 3),
+    VerseReference('Matthew', 21, 22),
+    VerseReference('Joshua', 1, 8),
+    VerseReference('1 Corinthians', 15, 57),
+    VerseReference('Psalms', 23, 4),
+    VerseReference('Matthew', 22, 37),
+    VerseReference('Joshua', 24, 15),
+    VerseReference('1 Corinthians', 16, 13),
+    VerseReference('Psalms', 23, 6),
+    VerseReference('Matthew', 22, 39),
+    VerseReference('1 Samuel', 16, 7),
+    VerseReference('1 Corinthians', 16, 14),
+    VerseReference('Psalms', 25, 4),
+    VerseReference('Matthew', 24, 35),
+    VerseReference('1 Samuel', 17, 47),
+    VerseReference('2 Corinthians', 1, 3),
+    VerseReference('Psalms', 25, 5),
+    VerseReference('Matthew', 28, 19),
+    VerseReference('2 Samuel', 22, 3),
+    VerseReference('2 Corinthians', 3, 17),
+    VerseReference('Psalms', 27, 1),
+    VerseReference('Matthew', 28, 20),
+    VerseReference('2 Samuel', 22, 31),
+    VerseReference('2 Corinthians', 4, 16),
+    VerseReference('Psalms', 27, 4),
+    VerseReference('Mark', 9, 23),
+    VerseReference('1 Kings', 8, 56),
+    VerseReference('2 Corinthians', 5, 7),
+    VerseReference('Psalms', 27, 14),
+    VerseReference('Mark', 10, 27),
+    VerseReference('1 Chronicles', 16, 11),
+    VerseReference('2 Corinthians', 5, 17),
+    VerseReference('Psalms', 28, 7),
+    VerseReference('Mark', 10, 45),
+    VerseReference('1 Chronicles', 16, 34),
+    VerseReference('2 Corinthians', 9, 8),
+    VerseReference('Psalms', 29, 11),
+    VerseReference('Mark', 11, 24),
+    VerseReference('1 Chronicles', 29, 11),
+    VerseReference('2 Corinthians', 12, 9),
+    VerseReference('Psalms', 30, 5),
+    VerseReference('Mark', 12, 30),
+    VerseReference('2 Chronicles', 7, 14),
+    VerseReference('Galatians', 2, 20),
+    VerseReference('Psalms', 31, 24),
+    VerseReference('Luke', 1, 37),
+    VerseReference('2 Chronicles', 15, 7),
+    VerseReference('Galatians', 5, 22),
+    VerseReference('Psalms', 32, 7),
+    VerseReference('Luke', 1, 45),
+    VerseReference('2 Chronicles', 20, 15),
+    VerseReference('Galatians', 6, 9),
+    VerseReference('Psalms', 32, 8),
+    VerseReference('Luke', 6, 31),
+    VerseReference('Nehemiah', 8, 10),
+    VerseReference('Ephesians', 2, 8),
+    VerseReference('Psalms', 33, 4),
+    VerseReference('Luke', 6, 35),
+    VerseReference('Job', 19, 25),
+    VerseReference('Ephesians', 2, 10),
+    VerseReference('Psalms', 34, 1),
+    VerseReference('Luke', 6, 38),
+    VerseReference('Job', 42, 2),
+    VerseReference('Ephesians', 3, 16),
+    VerseReference('Psalms', 34, 4),
+    VerseReference('Luke', 10, 27),
+    VerseReference('Proverbs', 1, 7),
+    VerseReference('Ephesians', 4, 32),
+    VerseReference('Psalms', 34, 8),
+    VerseReference('Luke', 11, 9),
+    VerseReference('Proverbs', 2, 6),
+    VerseReference('Ephesians', 6, 10),
+    VerseReference('Psalms', 34, 18),
+    VerseReference('Luke', 12, 32),
+    VerseReference('Proverbs', 3, 6),
+    VerseReference('Ephesians', 6, 11),
+    VerseReference('Psalms', 37, 4),
+    VerseReference('Luke', 18, 27),
+    VerseReference('Proverbs', 3, 9),
+    VerseReference('Philippians', 1, 6),
+    VerseReference('Psalms', 37, 5),
+    VerseReference('Luke', 19, 10),
+    VerseReference('Proverbs', 4, 23),
+    VerseReference('Philippians', 1, 21),
+    VerseReference('Psalms', 37, 23),
+    VerseReference('John', 1, 1),
+    VerseReference('Proverbs', 8, 17),
+    VerseReference('Philippians', 2, 13),
+    VerseReference('Psalms', 40, 1),
+    VerseReference('John', 1, 5),
+    VerseReference('Proverbs', 10, 12),
+    VerseReference('Philippians', 3, 14),
+    VerseReference('Psalms', 42, 1),
+    VerseReference('John', 1, 12),
+    VerseReference('Proverbs', 11, 25),
+    VerseReference('Philippians', 4, 4),
+    VerseReference('Psalms', 42, 11),
+    VerseReference('John', 1, 14),
+    VerseReference('Proverbs', 12, 25),
+    VerseReference('Philippians', 4, 6),
+    VerseReference('Psalms', 46, 1),
+    VerseReference('John', 3, 17),
+    VerseReference('Proverbs', 14, 26),
+    VerseReference('Philippians', 4, 7),
+    VerseReference('Psalms', 46, 5),
+    VerseReference('John', 3, 30),
+    VerseReference('Proverbs', 15, 1),
+    VerseReference('Philippians', 4, 19),
+    VerseReference('Psalms', 46, 10),
+    VerseReference('John', 4, 24),
+    VerseReference('Proverbs', 16, 3),
+    VerseReference('Colossians', 1, 16),
+    VerseReference('Psalms', 51, 10),
+    VerseReference('John', 6, 35),
+    VerseReference('Proverbs', 16, 9),
+    VerseReference('Colossians', 1, 17),
+    VerseReference('Psalms', 55, 22),
+    VerseReference('John', 8, 12),
+    VerseReference('Proverbs', 16, 24),
+    VerseReference('Colossians', 3, 2),
+    VerseReference('Psalms', 56, 3),
+    VerseReference('John', 8, 32),
+    VerseReference('Proverbs', 17, 17),
+    VerseReference('Colossians', 3, 12),
+    VerseReference('Psalms', 61, 2),
+    VerseReference('John', 8, 36),
+    VerseReference('Proverbs', 17, 22),
+    VerseReference('Colossians', 3, 15),
+    VerseReference('Psalms', 62, 1),
+    VerseReference('John', 10, 10),
+    VerseReference('Proverbs', 18, 10),
+    VerseReference('Colossians', 3, 16),
+    VerseReference('Psalms', 62, 6),
+    VerseReference('John', 10, 11),
+    VerseReference('Proverbs', 19, 21),
+    VerseReference('Colossians', 3, 23),
+    VerseReference('Psalms', 62, 8),
+    VerseReference('John', 10, 27),
+    VerseReference('Proverbs', 22, 6),
+    VerseReference('1 Thessalonians', 5, 11),
+    VerseReference('Psalms', 63, 1),
+    VerseReference('John', 11, 25),
+    VerseReference('Proverbs', 27, 17),
+    VerseReference('1 Thessalonians', 5, 16),
+    VerseReference('Psalms', 63, 3),
+    VerseReference('John', 13, 34),
+    VerseReference('Proverbs', 29, 25),
+    VerseReference('1 Thessalonians', 5, 18),
+    VerseReference('Psalms', 71, 5),
+    VerseReference('John', 13, 35),
+    VerseReference('Proverbs', 30, 5),
+    VerseReference('2 Thessalonians', 3, 3),
+    VerseReference('Psalms', 73, 26),
+    VerseReference('John', 14, 1),
+    VerseReference('Ecclesiastes', 3, 1),
+    VerseReference('2 Thessalonians', 3, 16),
+    VerseReference('Psalms', 84, 11),
+    VerseReference('John', 14, 6),
+    VerseReference('Ecclesiastes', 3, 11),
+    VerseReference('1 Timothy', 1, 17),
+    VerseReference('Psalms', 86, 5),
+    VerseReference('John', 14, 15),
+    VerseReference('Ecclesiastes', 4, 9),
+    VerseReference('1 Timothy', 4, 12),
+    VerseReference('Psalms', 86, 11),
+    VerseReference('John', 14, 27),
+    VerseReference('Song of Solomon', 2, 16),
+    VerseReference('1 Timothy', 6, 12),
+    VerseReference('Psalms', 90, 12),
+    VerseReference('John', 15, 4),
+    VerseReference('Song of Solomon', 8, 7),
+    VerseReference('2 Timothy', 2, 15),
+    VerseReference('Psalms', 90, 17),
+    VerseReference('John', 15, 5),
+    VerseReference('Isaiah', 9, 6),
+    VerseReference('2 Timothy', 3, 16),
+    VerseReference('Psalms', 91, 1),
+    VerseReference('John', 15, 9),
+    VerseReference('Isaiah', 12, 2),
+    VerseReference('Titus', 2, 11),
+    VerseReference('Psalms', 91, 2),
+    VerseReference('John', 15, 12),
+    VerseReference('Isaiah', 25, 1),
+    VerseReference('Titus', 3, 5),
+    VerseReference('Psalms', 91, 4),
+    VerseReference('John', 15, 13),
+    VerseReference('Isaiah', 26, 3),
+    VerseReference('Hebrews', 4, 16),
+    VerseReference('Psalms', 91, 11),
+    VerseReference('John', 16, 33),
+    VerseReference('Isaiah', 26, 4),
+    VerseReference('Hebrews', 10, 23),
+    VerseReference('Psalms', 94, 19),
+    VerseReference('John', 17, 17),
+    VerseReference('Isaiah', 30, 15),
+    VerseReference('Hebrews', 11, 1),
+    VerseReference('Psalms', 95, 1),
+    VerseReference('Acts', 1, 8),
+    VerseReference('Isaiah', 30, 21),
+    VerseReference('Hebrews', 11, 6),
+    VerseReference('Psalms', 100, 3),
+    VerseReference('Acts', 2, 21),
+    VerseReference('Isaiah', 40, 8),
+    VerseReference('Hebrews', 12, 1),
+    VerseReference('Psalms', 100, 4),
+    VerseReference('Acts', 4, 12),
+    VerseReference('Isaiah', 40, 29),
+    VerseReference('Hebrews', 13, 5),
+    VerseReference('Psalms', 100, 5),
+    VerseReference('Acts', 16, 31),
+    VerseReference('Isaiah', 40, 31),
+    VerseReference('Hebrews', 13, 8),
+    VerseReference('Psalms', 103, 1),
+    VerseReference('Acts', 20, 35),
+    VerseReference('Isaiah', 41, 13),
+    VerseReference('James', 1, 2),
+    VerseReference('Psalms', 103, 8),
+    VerseReference('Isaiah', 43, 1),
+    VerseReference('James', 1, 5),
+    VerseReference('Psalms', 103, 12),
+    VerseReference('Isaiah', 43, 2),
+    VerseReference('James', 1, 17),
+    VerseReference('Psalms', 107, 1),
+    VerseReference('Isaiah', 43, 19),
+    VerseReference('James', 4, 8),
+    VerseReference('Psalms', 118, 1),
+    VerseReference('Isaiah', 46, 4),
+    VerseReference('James', 5, 16),
+    VerseReference('Psalms', 118, 6),
+    VerseReference('Isaiah', 53, 5),
+    VerseReference('1 Peter', 1, 3),
+    VerseReference('Psalms', 118, 24),
+    VerseReference('Isaiah', 54, 10),
+    VerseReference('1 Peter', 2, 9),
+    VerseReference('Psalms', 119, 11),
+    VerseReference('Isaiah', 55, 6),
+    VerseReference('1 Peter', 3, 15),
+    VerseReference('Psalms', 119, 105),
+    VerseReference('Isaiah', 55, 8),
+    VerseReference('1 Peter', 5, 7),
+    VerseReference('Psalms', 119, 114),
+    VerseReference('Isaiah', 58, 11),
+    VerseReference('2 Peter', 1, 3),
+    VerseReference('Psalms', 119, 165),
+    VerseReference('Isaiah', 60, 1),
+    VerseReference('2 Peter', 3, 9),
+    VerseReference('Psalms', 121, 1),
+    VerseReference('Jeremiah', 17, 7),
+    VerseReference('2 Peter', 3, 18),
+    VerseReference('Psalms', 121, 2),
+    VerseReference('Jeremiah', 29, 13),
+    VerseReference('1 John', 1, 7),
+    VerseReference('Psalms', 121, 7),
+    VerseReference('Jeremiah', 31, 3),
+    VerseReference('1 John', 3, 1),
+    VerseReference('Psalms', 121, 8),
+    VerseReference('Jeremiah', 33, 3),
+    VerseReference('1 John', 4, 4),
+    VerseReference('Psalms', 127, 1),
+    VerseReference('Lamentations', 3, 22),
+    VerseReference('1 John', 4, 7),
+    VerseReference('Psalms', 136, 1),
+    VerseReference('Lamentations', 3, 23),
+    VerseReference('1 John', 4, 8),
+    VerseReference('Psalms', 138, 8),
+    VerseReference('Lamentations', 3, 25),
+    VerseReference('1 John', 4, 16),
+    VerseReference('Psalms', 139, 14),
+    VerseReference('Ezekiel', 36, 26),
+    VerseReference('1 John', 4, 19),
+    VerseReference('Psalms', 143, 8),
+    VerseReference('Daniel', 2, 20),
+    VerseReference('1 John', 5, 4),
+    VerseReference('Psalms', 145, 9),
+    VerseReference('Joel', 2, 13),
+    VerseReference('1 John', 5, 14),
+    VerseReference('Psalms', 147, 3),
+    VerseReference('Micah', 6, 8),
+    VerseReference('Jude', 1, 24),
+    VerseReference('Nahum', 1, 7),
+    VerseReference('Revelation', 1, 8),
+    VerseReference('Habakkuk', 3, 19),
+    VerseReference('Revelation', 21, 4),
+    VerseReference('Zephaniah', 3, 17),
+    VerseReference('Revelation', 21, 5),
+    VerseReference('Zechariah', 4, 6),
+    VerseReference('Revelation', 22, 13),
+  ];
+
+  static const Set<String> _serifFonts = {
+    'Literata',
+    'Merriweather',
+    'EB Garamond',
+    'Lora',
+    'Quattrocento',
+  };
+
+  /// Zero-based day index within the year, using UTC math so DST changes never
+  /// skew the difference by an hour.
+  static int dayIndexForDate(DateTime date) {
+    final target = DateTime.utc(date.year, date.month, date.day);
+    final jan1 = DateTime.utc(date.year, 1, 1);
+    return target.difference(jan1).inDays;
+  }
+
+  static String dateKey(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
+  }
+
+  static VerseReference referenceForDate(DateTime date) {
+    final index = dayIndexForDate(date) % references.length;
+    return references[index];
+  }
+
+  static bool isSerifFont(String fontFamily) {
+    return _serifFonts.contains(fontFamily);
+  }
+
+  static String colorToHex(Color color) {
+    final rgb = color.toARGB32() & 0xFFFFFF;
+    return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  }
+
+  /// Resolves a rolling window of daily verses and active theme settings so
+  /// native widgets can rotate at midnight without waking Flutter.
+  static Map<String, dynamic> buildWidgetPayload({
+    required DateTime now,
+    required String translation,
+    required String themePref,
+    required bool isDark,
+    required String colorThemeName,
+    required Color lightAccent,
+    required Color darkAccent,
+    required Color lightTint,
+    required Color darkTint,
+    required String fontFamily,
+    required String? Function(VerseReference ref) lookupText,
+    int pastDays = 1,
+    int futureDays = 59,
+  }) {
+    final entries = <String, Map<String, dynamic>>{};
+
+    for (var offset = -pastDays; offset <= futureDays; offset++) {
+      final day = DateTime(now.year, now.month, now.day + offset);
+      final resolved = _resolveEntryForDate(day, lookupText);
+      if (resolved != null) {
+        entries[dateKey(day)] = resolved;
+      }
+    }
+
+    final todayKey = dateKey(now);
+    final fallback = entries[todayKey] ??
+        _resolveEntryForDate(now, lookupText) ??
+        const {
+          'book': 'John',
+          'chapter': 3,
+          'verse': 16,
+          'ref': 'John 3:16',
+          'text':
+              'For God so loved the world, that he gave his only begotten Son, '
+                  'that whosoever believeth in him should not perish, but have '
+                  'everlasting life.',
+        };
+
+    return {
+      'version': 1,
+      'translation': translation.toUpperCase(),
+      'themePref': themePref,
+      'isDark': isDark,
+      'colorThemeName': colorThemeName,
+      'lightAccentHex': colorToHex(lightAccent),
+      'darkAccentHex': colorToHex(darkAccent),
+      'lightSurfaceHex': colorToHex(AppColors.paperLight),
+      'darkSurfaceHex': colorToHex(AppColors.paperDark),
+      'lightTintHex': colorToHex(lightTint),
+      'darkTintHex': colorToHex(darkTint),
+      'fontFamily': fontFamily,
+      'isSerif': isSerifFont(fontFamily),
+      'updatedAt': now.toIso8601String(),
+      'entries': entries,
+      'fallback': fallback,
+    };
+  }
+
+  static Map<String, dynamic>? _resolveEntryForDate(
+    DateTime date,
+    String? Function(VerseReference ref) lookupText,
+  ) {
+    final baseIndex = dayIndexForDate(date) % references.length;
+    for (var probe = 0; probe < 10; probe++) {
+      final ref = references[(baseIndex + probe) % references.length];
+      final raw = lookupText(ref)?.trim();
+      if (raw != null && raw.isNotEmpty) {
+        return {
+          'book': ref.book,
+          'chapter': ref.chapter,
+          'verse': ref.verse,
+          'ref': ref.label,
+          'text': raw,
+        };
+      }
+    }
+    return null;
+  }
+}

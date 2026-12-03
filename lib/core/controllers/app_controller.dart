@@ -3,6 +3,8 @@ import 'package:get/get.dart';
 import 'package:offline_bible/features/bible/controllers/bible_controller.dart';
 import '../constants/app_constants.dart';
 import '../services/error_reporter.dart';
+// Gene - Dec, 3, 2026: Import home widget service and shared daily verse model
+import '../services/home_widget_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
 import 'dart:async';
@@ -10,6 +12,7 @@ import 'dart:async';
 import '../../features/bible/services/bible_service.dart';
 import '../../features/bible/services/cross_reference_service.dart';
 import '../../features/bible/services/red_letter_service.dart';
+import '../../features/bible/services/verse_of_the_day_service.dart';
 import '../../features/bible/services/version_service.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -67,30 +70,89 @@ class AppController extends GetxController {
   /// Soft container shade of the accent for the current brightness.
   Color get activeThemeShade => themeMode.value ? _darkShade : _lightShade;
 
+  // Gene - Dec, 3, 2026: Expose light/dark accent colors and hold pending widget tap before Bible loads
+  Color get lightAccentColor => _lightAccent;
+  Color get darkAccentColor => _darkAccent;
+  Color get lightShadeColor => _lightShade;
+  Color get darkShadeColor => _darkShade;
+  VerseReference? _pendingWidgetVerse;
+
   // Non-reactive variables
   int lastChapter = 1;
 
+  // Gene - Dec, 3, 2026: Handle widget launch routes and sync daily verses after Bible data loads
+  // Future<void> init() async {
+  //   _loadSettings();
+  //   _deriveAccentColors();
+  //   _watchPlatformBrightness();
+  //
+  //   await _loadBibleData();
+  //
+  //   // Restore last reading position before loading, so the first chapter
+  //   // shown is the one the user was reading.
+  //   final savedBook = StorageService.getSetting<String?>('lastReadBook', null);
+  //   final savedChapter =
+  //       StorageService.getSetting<int?>('lastReadChapter', null);
+  //   if (savedBook != null && savedChapter != null) {
+  //     bookSelected.value = savedBook;
+  //     selectedChapter.value = savedChapter;
+  //     globalIndex.value = AppConstants.biblePageIndex;
+  //   }
+  //
+  //   final bibleController = Get.find<BibleController>();
+  //   await bibleController.loadChapter(
+  //       bookSelected.value, selectedChapter.value);
+  //
+  //   if (keepScreenOn.value) WakelockPlus.enable();
+  //
+  //   // Warm the cross-reference index off the critical path so the first tap on
+  //   // "Refs" does not pay a 3.5MB parse.
+  //   unawaited(CrossReferenceService.ensureLoaded()
+  //       .catchError((Object e, StackTrace s) {
+  //     ErrorReporter.recordHandled(e, s, context: 'cross-reference index');
+  //   }));
+  //   unawaited(RedLetterService.load().catchError((Object e, StackTrace s) {
+  //     ErrorReporter.recordHandled(e, s, context: 'red-letter ranges');
+  //   }));
+  // }
   Future<void> init() async {
     _loadSettings();
     _deriveAccentColors();
     _watchPlatformBrightness();
+    HomeWidgetService.registerTapHandler(_handleWidgetTap);
 
     await _loadBibleData();
 
-    // Restore last reading position before loading, so the first chapter
-    // shown is the one the user was reading.
-    final savedBook = StorageService.getSetting<String?>('lastReadBook', null);
-    final savedChapter =
-        StorageService.getSetting<int?>('lastReadChapter', null);
-    if (savedBook != null && savedChapter != null) {
-      bookSelected.value = savedBook;
-      selectedChapter.value = savedChapter;
+    final bibleController = Get.find<BibleController>();
+    final launchVerse =
+        _pendingWidgetVerse ?? await HomeWidgetService.consumeInitialLaunchVerse();
+    _pendingWidgetVerse = null;
+
+    if (launchVerse != null &&
+        BibleService.verseOrNull(
+                launchVerse.book, launchVerse.chapter, launchVerse.verse) !=
+            null) {
+      bookSelected.value = launchVerse.book;
+      selectedChapter.value = launchVerse.chapter;
       globalIndex.value = AppConstants.biblePageIndex;
+      bibleController.pendingScrollVerseIndex = launchVerse.verse - 1;
+    } else {
+      // Restore last reading position before loading, so the first chapter
+      // shown is the one the user was reading.
+      final savedBook =
+          StorageService.getSetting<String?>('lastReadBook', null);
+      final savedChapter =
+          StorageService.getSetting<int?>('lastReadChapter', null);
+      if (savedBook != null && savedChapter != null) {
+        bookSelected.value = savedBook;
+        selectedChapter.value = savedChapter;
+        globalIndex.value = AppConstants.biblePageIndex;
+      }
     }
 
-    final bibleController = Get.find<BibleController>();
     await bibleController.loadChapter(
         bookSelected.value, selectedChapter.value);
+    unawaited(HomeWidgetService.sync(this));
 
     if (keepScreenOn.value) WakelockPlus.enable();
 
@@ -103,6 +165,20 @@ class AppController extends GetxController {
     unawaited(RedLetterService.load().catchError((Object e, StackTrace s) {
       ErrorReporter.recordHandled(e, s, context: 'red-letter ranges');
     }));
+  }
+
+  void _handleWidgetTap(VerseReference ref) {
+    if (!BibleService.isInitialized) {
+      _pendingWidgetVerse = ref;
+      return;
+    }
+    if (BibleService.verseOrNull(ref.book, ref.chapter, ref.verse) == null) {
+      return;
+    }
+    if (Get.isBottomSheetOpen == true || Get.isDialogOpen == true) {
+      Get.back<void>();
+    }
+    navigateToVerse(ref.book, ref.chapter, ref.verse);
   }
 
   /// Loads the selected translation, falling back to the bundled KJV if the
@@ -155,11 +231,23 @@ class AppController extends GetxController {
   }
 
   /// Retries the load after a failure, for the reader's Retry button.
+  // Gene - Dec, 3, 2026: Sync widget data after retryLoad succeeds
+  // Future<void> retryLoad() async {
+  //   await _loadBibleData();
+  //   if (loadError.value == null || BibleService.isInitialized) {
+  //     await Get.find<BibleController>()
+  //         .loadChapter(bookSelected.value, selectedChapter.value);
+  //   }
+  //   update();
+  // }
   Future<void> retryLoad() async {
     await _loadBibleData();
     if (loadError.value == null || BibleService.isInitialized) {
       await Get.find<BibleController>()
           .loadChapter(bookSelected.value, selectedChapter.value);
+      if (BibleService.isInitialized) {
+        unawaited(HomeWidgetService.sync(this));
+      }
     }
     update();
   }
@@ -234,6 +322,17 @@ class AppController extends GetxController {
     }
   }
 
+  // Gene - Dec, 3, 2026: Keep widget theme synced when system brightness changes
+  // void _watchPlatformBrightness() {
+  //   WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged =
+  //       () {
+  //     if (themePref.value == 'system') {
+  //       themeMode.value = _isEffectiveDark('system');
+  //       _updateTextColor();
+  //       update();
+  //     }
+  //   };
+  // }
   void _watchPlatformBrightness() {
     WidgetsBinding.instance.platformDispatcher.onPlatformBrightnessChanged =
         () {
@@ -241,6 +340,7 @@ class AppController extends GetxController {
         themeMode.value = _isEffectiveDark('system');
         _updateTextColor();
         update();
+        unawaited(HomeWidgetService.sync(this));
       }
     };
   }
@@ -268,17 +368,62 @@ class AppController extends GetxController {
         brightness == Brightness.light ? Colors.black : Colors.white;
   }
 
+  // Gene - Dec, 3, 2026: Sync widgets when accent, font, or Bible translation changes
+  // void updateColorTheme(String themeName) {
+  //   colorThemeName.value = themeName;
+  //   StorageService.setSetting('colorThemeName', themeName);
+  //   _deriveAccentColors();
+  //   update();
+  // }
+  //
+  // void updateFont(String font) {
+  //   globalFont.value = font;
+  //   StorageService.setSetting('globalFont', font);
+  //   update();
+  // }
+  //
+  // void updateFontSize(double size) {
+  //   fontSize.value = size;
+  //   StorageService.setSetting('fontSizePx', size);
+  //   update();
+  // }
+  //
+  // void updateLineHeight(double height) {
+  //   lineHeight.value = height;
+  //   StorageService.setSetting('lineHeight', height);
+  //   update();
+  // }
+  //
+  // Future<void> changeBibleVersion(String abbrev) async {
+  //   if (abbrev == bibleVersion.value || isSwitchingVersion.value) return;
+  //   isSwitchingVersion.value = true;
+  //   try {
+  //     await BibleService.switchVersion(abbrev);
+  //     bibleVersion.value = BibleService.loadedVersion;
+  //     StorageService.setSetting('bibleVersions', bibleVersion.value);
+  //     final bibleController = Get.find<BibleController>();
+  //     await bibleController.loadChapter(
+  //         bookSelected.value, selectedChapter.value);
+  //     update();
+  //   } catch (e) {
+  //     Get.snackbar('Error', 'Could not switch version: $e');
+  //   } finally {
+  //     isSwitchingVersion.value = false;
+  //   }
+  // }
   void updateColorTheme(String themeName) {
     colorThemeName.value = themeName;
     StorageService.setSetting('colorThemeName', themeName);
     _deriveAccentColors();
     update();
+    unawaited(HomeWidgetService.sync(this));
   }
 
   void updateFont(String font) {
     globalFont.value = font;
     StorageService.setSetting('globalFont', font);
     update();
+    unawaited(HomeWidgetService.sync(this));
   }
 
   void updateFontSize(double size) {
@@ -304,6 +449,7 @@ class AppController extends GetxController {
       await bibleController.loadChapter(
           bookSelected.value, selectedChapter.value);
       update();
+      unawaited(HomeWidgetService.sync(this));
     } catch (e) {
       Get.snackbar('Error', 'Could not switch version: $e');
     } finally {
@@ -382,6 +528,24 @@ class AppController extends GetxController {
     update();
   }
 
+  // Gene - Dec, 3, 2026: Sync widgets when light/dark/system theme preference changes
+  // void setThemePref(String pref, BuildContext context) {
+  //   themePref.value = pref;
+  //   StorageService.setSetting('themePref', pref);
+  //   themeMode.value = _isEffectiveDark(pref);
+  //   switch (pref) {
+  //     case 'dark':
+  //       Get.changeThemeMode(ThemeMode.dark);
+  //       break;
+  //     case 'light':
+  //       Get.changeThemeMode(ThemeMode.light);
+  //       break;
+  //     default:
+  //       Get.changeThemeMode(ThemeMode.system);
+  //   }
+  //   _updateTextColor();
+  //   update();
+  // }
   void setThemePref(String pref, BuildContext context) {
     themePref.value = pref;
     StorageService.setSetting('themePref', pref);
@@ -398,6 +562,7 @@ class AppController extends GetxController {
     }
     _updateTextColor();
     update();
+    unawaited(HomeWidgetService.sync(this));
   }
 
   void toggleRedLetter(bool value) {

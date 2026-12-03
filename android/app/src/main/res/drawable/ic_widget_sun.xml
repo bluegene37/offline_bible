@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gene - Dec, 3, 2026: Sun glyph for the Verse of the Day widget header -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,7c-2.76,0 -5,2.24 -5,5s2.24,5 5,5s5,-2.24 5,-5S14.76,7 12,7zM11,1v3h2V1H11zM11,20v3h2v-3H11zM4.22,5.64l1.42,-1.42L7.76,6.34L6.34,7.76L4.22,5.64zM16.24,17.66l1.42,-1.42l2.12,2.12l-1.42,1.42L16.24,17.66zM1,11v2h3v-2H1zM20,11v2h3v-2H20zM4.22,18.36l2.12,-2.12l1.42,1.42l-2.12,2.12L4.22,18.36zM16.24,6.34l2.12,-2.12l1.42,1.42l-2.12,2.12L16.24,6.34z" />
+</vector>

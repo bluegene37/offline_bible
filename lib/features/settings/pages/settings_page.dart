@@ -6,6 +6,8 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/controllers/app_controller.dart';
 import '../../bible/services/bible_service.dart';
+// Gene - Dec, 3, 2026: Share 365-day Verse of the Day list with native widgets
+import '../../bible/services/verse_of_the_day_service.dart';
 import '../../bible/services/version_service.dart';
 import '../widgets/font_picker.dart';
 import '../../../core/widgets/color_picker.dart';
@@ -60,32 +62,39 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  /// A fixed rotation of well-known references. Only the reference is fixed —
-  /// the wording is read from whichever translation is active, so the card no
-  /// longer shows KJV text under a WEB or ASV header.
-  static const List<Map<String, Object>> _votdReferences = [
-    {'book': 'John', 'chapter': 3, 'verse': 16},
-    {'book': 'Philippians', 'chapter': 4, 'verse': 13},
-    {'book': 'Psalms', 'chapter': 23, 'verse': 1},
-    {'book': 'Proverbs', 'chapter': 3, 'verse': 5},
-    {'book': 'Romans', 'chapter': 8, 'verse': 28},
-    {'book': 'Jeremiah', 'chapter': 29, 'verse': 11},
-    {'book': 'Isaiah', 'chapter': 41, 'verse': 10},
-    {'book': 'Matthew', 'chapter': 11, 'verse': 28},
-    {'book': '2 Timothy', 'chapter': 1, 'verse': 7},
-    {'book': 'Joshua', 'chapter': 1, 'verse': 9},
-  ];
-
+  // Gene - Dec, 3, 2026: Moved daily verse references into VerseOfTheDayService (365 verses)
+  // /// A fixed rotation of well-known references. Only the reference is fixed —
+  // /// the wording is read from whichever translation is active, so the card no
+  // /// longer shows KJV text under a WEB or ASV header.
+  // static const List<Map<String, Object>> _votdReferences = [
+  //   {'book': 'John', 'chapter': 3, 'verse': 16},
+  //   {'book': 'Philippians', 'chapter': 4, 'verse': 13},
+  //   {'book': 'Psalms', 'chapter': 23, 'verse': 1},
+  //   {'book': 'Proverbs', 'chapter': 3, 'verse': 5},
+  //   {'book': 'Romans', 'chapter': 8, 'verse': 28},
+  //   {'book': 'Jeremiah', 'chapter': 29, 'verse': 11},
+  //   {'book': 'Isaiah', 'chapter': 41, 'verse': 10},
+  //   {'book': 'Matthew', 'chapter': 11, 'verse': 28},
+  //   {'book': '2 Timothy', 'chapter': 1, 'verse': 7},
+  //   {'book': 'Joshua', 'chapter': 1, 'verse': 9},
+  // ];
+  //
+  // Widget _buildVerseOfTheDayCard(AppController appController, bool isDark) {
+  //   final now = DateTime.now();
+  //   final dayStamp = int.parse('${now.year}'
+  //       '${now.month.toString().padLeft(2, '0')}'
+  //       '${now.day.toString().padLeft(2, '0')}');
+  //   final reference = _votdReferences[dayStamp % _votdReferences.length];
+  //   final book = reference['book'] as String;
+  //   final chapter = reference['chapter'] as int;
+  //   final verseNumber = reference['verse'] as int;
+  //   final label = '$book $chapter:$verseNumber';
   Widget _buildVerseOfTheDayCard(AppController appController, bool isDark) {
-    final now = DateTime.now();
-    final dayStamp = int.parse('${now.year}'
-        '${now.month.toString().padLeft(2, '0')}'
-        '${now.day.toString().padLeft(2, '0')}');
-    final reference = _votdReferences[dayStamp % _votdReferences.length];
-    final book = reference['book'] as String;
-    final chapter = reference['chapter'] as int;
-    final verseNumber = reference['verse'] as int;
-    final label = '$book $chapter:$verseNumber';
+    final reference = VerseOfTheDayService.referenceForDate(DateTime.now());
+    final book = reference.book;
+    final chapter = reference.chapter;
+    final verseNumber = reference.verse;
+    final label = reference.label;
 
     return Obx(() {
       final isDarkMode = appController.themeMode.value;
