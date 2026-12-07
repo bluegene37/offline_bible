@@ -34,6 +34,8 @@ dependencies:
   http: ^1.2.0
   crypto: ^3.0.6
   path_provider: ^2.1.4
+  # Gene - Dec, 8, 2026: open external links such as the developer site
+  url_launcher: ^6.3.1
 
 # Icon sources live in branding/, not assets/, because they are only read at
 # build time by the two generators below. Anything under assets/ is bundled
@@ -93,6 +95,8 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.3
+  # Gene - Dec, 8, 2026: swap UrlLauncherPlatform in widget tests across Linux, macOS, and Windows
+  url_launcher_platform_interface: ^2.3.2
 
   # No Hive code generator here on purpose. Every box is a plain
   # Box<dynamic> of primitives and maps, so there are no @HiveType models

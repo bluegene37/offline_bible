@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:share_plus/share_plus.dart';
+// Gene - Dec, 8, 2026: launch external developer website link from Settings
+import 'package:url_launcher/url_launcher.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/controllers/app_controller.dart';
 import '../../bible/services/bible_service.dart';
@@ -39,7 +41,9 @@ class SettingsPage extends StatelessWidget {
               _buildSectionHeader(context, 'General', controller),
               _buildGeneralSection(controller),
               _buildSectionHeader(context, 'About', controller),
-              _buildAppInfoSection(),
+              // Gene - Dec, 8, 2026: pass controller so About links use the active accent color
+              // _buildAppInfoSection(),
+              _buildAppInfoSection(controller),
             ],
           );
         },
@@ -560,16 +564,75 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildAppInfoSection() {
-    return ListTile(
-      title: const Text('App Version'),
-      trailing: FutureBuilder<String>(
-        future: _getVersionInfo(),
-        builder: (context, snapshot) {
-          return Text(snapshot.data ?? 'Loading...');
-        },
-      ),
+  // Gene - Dec, 8, 2026: show clickable Developer link to genexis.dev in About
+  // Widget _buildAppInfoSection() {
+  //   return ListTile(
+  //     title: const Text('App Version'),
+  //     trailing: FutureBuilder<String>(
+  //       future: _getVersionInfo(),
+  //       builder: (context, snapshot) {
+  //         return Text(snapshot.data ?? 'Loading...');
+  //       },
+  //     ),
+  //   );
+  // }
+  Widget _buildAppInfoSection(AppController controller) {
+    final accentColor = controller.activeThemeColor;
+    return Column(
+      children: [
+        Semantics(
+          link: true,
+          hint: 'Opens ${AppConstants.developerWebsiteLabel} in browser',
+          child: ListTile(
+            title: const Text('Developer'),
+            subtitle: Text(
+              AppConstants.developerWebsiteLabel,
+              style: TextStyle(
+                color: accentColor,
+                decoration: TextDecoration.underline,
+                decorationColor: accentColor,
+              ),
+            ),
+            trailing: Icon(
+              Icons.open_in_new_rounded,
+              size: 20,
+              color: accentColor,
+            ),
+            onTap: _openDeveloperWebsite,
+          ),
+        ),
+        ListTile(
+          title: const Text('App Version'),
+          trailing: FutureBuilder<String>(
+            future: _getVersionInfo(),
+            builder: (context, snapshot) {
+              return Text(snapshot.data ?? 'Loading...');
+            },
+          ),
+        ),
+      ],
     );
+  }
+
+  Future<void> _openDeveloperWebsite() async {
+    final uri = Uri.parse(AppConstants.developerWebsiteUrl);
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched) {
+        Get.snackbar(
+          'Unable to open link',
+          AppConstants.developerWebsiteUrl,
+        );
+      }
+    } catch (_) {
+      Get.snackbar(
+        'Unable to open link',
+        AppConstants.developerWebsiteUrl,
+      );
+    }
   }
 
   Future<String> _getVersionInfo() async {

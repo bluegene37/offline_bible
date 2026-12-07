@@ -77,4 +77,11 @@
                 android:resource="@xml/verse_widget_info" />
         </receiver>
     </application>
+    <!-- Gene - Dec, 8, 2026: allow opening https links like genexis.dev on Android 11+ -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
 </manifest>

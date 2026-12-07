@@ -153,6 +153,12 @@ void main() {
         expect(find.text('Light'), findsOneWidget);
         expect(find.text('Dark'), findsOneWidget);
 
+        // Gene - Dec, 8, 2026: verify Developer website link fits at narrow widths and large text scales
+        await scrollListTo(find.text('Developer'));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Developer'), findsOneWidget);
+        expect(find.text(AppConstants.developerWebsiteLabel), findsOneWidget);
+
         await scrollListTo(find.text('App Version'));
         expect(tester.takeException(), isNull);
         expect(find.text('App Version'), findsOneWidget);

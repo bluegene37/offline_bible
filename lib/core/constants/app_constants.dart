@@ -1,5 +1,8 @@
 class AppConstants {
   static const String appName = 'Offline Bible';
+  // Gene - Dec, 8, 2026: developer site label and URL shown in Settings About
+  static const String developerWebsiteLabel = 'genexis.dev';
+  static const String developerWebsiteUrl = 'https://genexis.dev';
   static const String defaultBibleVersion = 'kjv';
   static const String defaultBook = 'Genesis';
   static const int defaultChapter = 1;
