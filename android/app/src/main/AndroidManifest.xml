@@ -8,7 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Gene - Dec, 3, 2026: Reschedule the widget midnight update alarm after reboot -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Gene - Dec, 8, 2026: hide unfinished home screen widget from release -->
+    <!-- <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/> -->
    <application
         android:label="Offline Bible"
         android:name="${applicationName}"
@@ -61,6 +62,8 @@
         </receiver>
 
         <!-- Gene - Dec, 3, 2026: Verse of the Day home screen widget provider -->
+        <!-- Gene - Dec, 8, 2026: disable widget receiver so it does not appear in the widget picker -->
+        <!--
         <receiver
             android:name=".widget.VerseOfTheDayWidgetProvider"
             android:exported="true"
@@ -76,6 +79,7 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/verse_widget_info" />
         </receiver>
+        -->
     </application>
     <!-- Gene - Dec, 8, 2026: allow opening https links like genexis.dev on Android 11+ -->
     <queries>

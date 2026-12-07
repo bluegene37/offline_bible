@@ -128,17 +128,84 @@ jobs:
       #     </plist>
       #     EOF
       #     echo "Generated ios/ExportOptions.plist"
-      - name: Install Apple Provisioning Profiles
+      # Gene - Dec, 8, 2026: use main app provisioning profile only while widget is hidden
+      # - name: Install Apple Provisioning Profiles
+      #   env:
+      #     PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+      #     WIDGET_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_WIDGET_PROVISION_PROFILE_BASE64 }}
+      #   run: |
+      #     if [ -z "$PROVISION_PROFILE_BASE64" ]; then
+      #       echo "::error::BUILD_PROVISION_PROFILE_BASE64 secret is not set!"
+      #       exit 1
+      #     fi
+      #     if [ -z "$WIDGET_PROVISION_PROFILE_BASE64" ]; then
+      #       echo "::error::BUILD_WIDGET_PROVISION_PROFILE_BASE64 secret is not set!"
+      #       exit 1
+      #     fi
+      #
+      #     mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+      #     mkdir -p ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles
+      #
+      #     PP_TEMP="$RUNNER_TEMP/profile.mobileprovision"
+      #     echo "$PROVISION_PROFILE_BASE64" | base64 --decode > "$PP_TEMP"
+      #     UUID=$(security cms -D -i "$PP_TEMP" | plutil -extract UUID raw -)
+      #     PROFILE_NAME=$(security cms -D -i "$PP_TEMP" | plutil -extract Name raw -)
+      #     TEAM_ID=$(security cms -D -i "$PP_TEMP" | plutil -extract TeamIdentifier.0 raw -)
+      #     cp "$PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$UUID.mobileprovision"
+      #     cp "$PP_TEMP" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/"$UUID.mobileprovision"
+      #     echo "Installed App Profile: $PROFILE_NAME (UUID: $UUID)"
+      #
+      #     WIDGET_PP_TEMP="$RUNNER_TEMP/widget_profile.mobileprovision"
+      #     echo "$WIDGET_PROVISION_PROFILE_BASE64" | base64 --decode > "$WIDGET_PP_TEMP"
+      #     WIDGET_UUID=$(security cms -D -i "$WIDGET_PP_TEMP" | plutil -extract UUID raw -)
+      #     WIDGET_PROFILE_NAME=$(security cms -D -i "$WIDGET_PP_TEMP" | plutil -extract Name raw -)
+      #     cp "$WIDGET_PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$WIDGET_UUID.mobileprovision"
+      #     cp "$WIDGET_PP_TEMP" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/"$WIDGET_UUID.mobileprovision"
+      #     echo "Installed Widget Profile: $WIDGET_PROFILE_NAME (UUID: $WIDGET_UUID)"
+      #
+      #     echo "profile_uuid=$UUID" >> "$GITHUB_ENV"
+      #     echo "profile_name=$PROFILE_NAME" >> "$GITHUB_ENV"
+      #     echo "widget_profile_name=$WIDGET_PROFILE_NAME" >> "$GITHUB_ENV"
+      #     echo "team_id=$TEAM_ID" >> "$GITHUB_ENV"
+      #
+      # - name: Generate ExportOptions.plist
+      #   run: |
+      #     cat <<EOF > ios/ExportOptions.plist
+      #     <?xml version="1.0" encoding="UTF-8"?>
+      #     <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+      #     <plist version="1.0">
+      #     <dict>
+      #         <key>method</key>
+      #         <string>app-store-connect</string>
+      #         <key>teamID</key>
+      #         <string>$team_id</string>
+      #         <key>signingStyle</key>
+      #         <string>manual</string>
+      #         <key>destination</key>
+      #         <string>export</string>
+      #         <key>provisioningProfiles</key>
+      #         <dict>
+      #             <key>dev.genexis.offlinebible</key>
+      #             <string>$profile_name</string>
+      #             <key>dev.genexis.offlinebible.VerseWidget</key>
+      #             <string>$widget_profile_name</string>
+      #         </dict>
+      #         <key>manageAppVersionAndBuildNumber</key>
+      #         <false/>
+      #         <key>stripSwiftSymbols</key>
+      #         <true/>
+      #         <key>uploadSymbols</key>
+      #         <true/>
+      #     </dict>
+      #     </plist>
+      #     EOF
+      #     echo "Generated ios/ExportOptions.plist"
+      - name: Install Apple Provisioning Profile
         env:
           PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
-          WIDGET_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_WIDGET_PROVISION_PROFILE_BASE64 }}
         run: |
           if [ -z "$PROVISION_PROFILE_BASE64" ]; then
             echo "::error::BUILD_PROVISION_PROFILE_BASE64 secret is not set!"
-            exit 1
-          fi
-          if [ -z "$WIDGET_PROVISION_PROFILE_BASE64" ]; then
-            echo "::error::BUILD_WIDGET_PROVISION_PROFILE_BASE64 secret is not set!"
             exit 1
           fi
 
@@ -154,17 +221,8 @@ jobs:
           cp "$PP_TEMP" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/"$UUID.mobileprovision"
           echo "Installed App Profile: $PROFILE_NAME (UUID: $UUID)"
 
-          WIDGET_PP_TEMP="$RUNNER_TEMP/widget_profile.mobileprovision"
-          echo "$WIDGET_PROVISION_PROFILE_BASE64" | base64 --decode > "$WIDGET_PP_TEMP"
-          WIDGET_UUID=$(security cms -D -i "$WIDGET_PP_TEMP" | plutil -extract UUID raw -)
-          WIDGET_PROFILE_NAME=$(security cms -D -i "$WIDGET_PP_TEMP" | plutil -extract Name raw -)
-          cp "$WIDGET_PP_TEMP" ~/Library/MobileDevice/Provisioning\ Profiles/"$WIDGET_UUID.mobileprovision"
-          cp "$WIDGET_PP_TEMP" ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/"$WIDGET_UUID.mobileprovision"
-          echo "Installed Widget Profile: $WIDGET_PROFILE_NAME (UUID: $WIDGET_UUID)"
-
           echo "profile_uuid=$UUID" >> "$GITHUB_ENV"
           echo "profile_name=$PROFILE_NAME" >> "$GITHUB_ENV"
-          echo "widget_profile_name=$WIDGET_PROFILE_NAME" >> "$GITHUB_ENV"
           echo "team_id=$TEAM_ID" >> "$GITHUB_ENV"
 
       - name: Generate ExportOptions.plist
@@ -186,8 +244,6 @@ jobs:
               <dict>
                   <key>dev.genexis.offlinebible</key>
                   <string>$profile_name</string>
-                  <key>dev.genexis.offlinebible.VerseWidget</key>
-                  <string>$widget_profile_name</string>
               </dict>
               <key>manageAppVersionAndBuildNumber</key>
               <false/>

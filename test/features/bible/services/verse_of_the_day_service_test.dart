@@ -60,7 +60,8 @@ void main() {
       }
       expect(seen.length, 365);
 
-      final leapEnd = VerseOfTheDayService.referenceForDate(DateTime(2024, 12, 31));
+      final leapEnd =
+          VerseOfTheDayService.referenceForDate(DateTime(2024, 12, 31));
       expect(leapEnd, VerseOfTheDayService.references.first);
     });
 
@@ -147,6 +148,12 @@ void main() {
   });
 
   group('HomeWidgetService.parseRouteArguments', () {
+    // Gene - Dec, 8, 2026: verify native home screen widget stays disabled until ready
+    test('keeps home widget disabled for release', () async {
+      expect(HomeWidgetService.isEnabled, isFalse);
+      expect(await HomeWidgetService.consumeInitialLaunchVerse(), isNull);
+    });
+
     test('parses valid int and stringified route maps', () {
       expect(
         HomeWidgetService.parseRouteArguments({

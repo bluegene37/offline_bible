@@ -27,7 +27,8 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
-				<string>1C8F.1</string>
+				<!-- Gene - Dec, 8, 2026: App Group UserDefaults is unused while widget is disabled -->
+				<!-- <string>1C8F.1</string> -->
 			</array>
 		</dict>
 		<!-- Gene - Nov 05, 2026: Declare system boot time access for wakelock and audio playback elapsed time -->
