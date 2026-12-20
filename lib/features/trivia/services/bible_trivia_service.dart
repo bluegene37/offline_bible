@@ -89,8 +89,7 @@ class TriviaItem {
   });
 
   String get shareText {
-    final buffer = StringBuffer()
-      ..writeln('$title: $answer ($metric)');
+    final buffer = StringBuffer()..writeln('$title: $answer ($metric)');
     final preview = versePreview;
     if (preview != null && preview.isNotEmpty) {
       buffer.writeln('"$preview"');
@@ -150,7 +149,8 @@ class BibleTriviaService {
   static final RegExp _whitespacePattern = RegExp(r'\s+');
   static final RegExp _wordCharPattern = RegExp(r'[\p{L}\p{N}]', unicode: true);
   static final RegExp _letterPattern = RegExp(r'\p{L}', unicode: true);
-  static final RegExp _godWordPattern = RegExp(r'\bgod\b', caseSensitive: false);
+  static final RegExp _godWordPattern =
+      RegExp(r'\bgod\b', caseSensitive: false);
   static final RegExp _tokenSplitPattern = RegExp(r'[\s\u2014]+');
   static final RegExp _edgePunctuationPattern = RegExp(
     r'^[.,;:!?"\x27()\[\]{}\u201C\u201D\u2018\u2019\u2013-]+'
@@ -443,10 +443,10 @@ class BibleTriviaService {
       final secondMidIdx = verses.length ~/ 2;
       final firstMid = verses[firstMidIdx];
       final secondMid = verses[secondMidIdx];
-      final answer =
-          firstMid.book == secondMid.book && firstMid.chapter == secondMid.chapter
-              ? '${firstMid.book} ${firstMid.chapter}:${firstMid.verse}-${secondMid.verse}'
-              : '${_refLabel(firstMid)} & ${_refLabel(secondMid)}';
+      final answer = firstMid.book == secondMid.book &&
+              firstMid.chapter == secondMid.chapter
+          ? '${firstMid.book} ${firstMid.chapter}:${firstMid.verse}-${secondMid.verse}'
+          : '${_refLabel(firstMid)} & ${_refLabel(secondMid)}';
       items.add(
         TriviaItem(
           id: 'middle_verse',
@@ -649,7 +649,8 @@ class BibleTriviaService {
           answer: singleChapterBooks.join(', '),
           metric:
               '${fmt.format(singleChapterBooks.length)} ${_plural(singleChapterBooks.length, 'book')}',
-          detail: 'Books that consist of a single chapter from start to finish.',
+          detail:
+              'Books that consist of a single chapter from start to finish.',
           links: <TriviaLink>[
             for (final name in singleChapterBooks)
               TriviaLink(label: name, ref: VerseReference(name, 1, 1)),
@@ -838,8 +839,10 @@ class BibleTriviaService {
           detail:
               'Both chapters recount the deliverance of Jerusalem with nearly matching passages.',
           links: const <TriviaLink>[
-            TriviaLink(label: '2 Kings 19', ref: VerseReference('2 Kings', 19, 1)),
-            TriviaLink(label: 'Isaiah 37', ref: VerseReference('Isaiah', 37, 1)),
+            TriviaLink(
+                label: '2 Kings 19', ref: VerseReference('2 Kings', 19, 1)),
+            TriviaLink(
+                label: 'Isaiah 37', ref: VerseReference('Isaiah', 37, 1)),
           ],
         ),
       );
@@ -871,8 +874,7 @@ class BibleTriviaService {
           title: 'Shortest Verse in Original Greek',
           answer: '1 Thessalonians 5:16',
           metric: '2 words, 14 letters',
-          detail:
-              'Shorter than John 11:35 in the original Greek text.',
+          detail: 'Shorter than John 11:35 in the original Greek text.',
           versePreview: thess516.text.trim(),
           primaryRef: const VerseReference('1 Thessalonians', 5, 16),
         ),

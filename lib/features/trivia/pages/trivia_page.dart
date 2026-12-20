@@ -97,8 +97,8 @@ class _TriviaPageState extends State<TriviaPage> {
               final accentColor = controller.activeThemeColor;
               final isDark = Theme.of(context).brightness == Brightness.dark;
 
-              final snapshot =
-                  widget.initialSnapshot ?? BibleTriviaService.forCurrentBible();
+              final snapshot = widget.initialSnapshot ??
+                  BibleTriviaService.forCurrentBible();
 
               if (_isLoading) {
                 return const Center(child: CircularProgressIndicator());
@@ -274,7 +274,8 @@ class _TriviaPageState extends State<TriviaPage> {
         icon: Icons.library_books_outlined,
         label: 'Books',
         value: fmt.format(overview.books),
-        subtitle: '${fmt.format(overview.otBooks)} OT, ${fmt.format(overview.ntBooks)} NT',
+        subtitle:
+            '${fmt.format(overview.otBooks)} OT, ${fmt.format(overview.ntBooks)} NT',
         accentColor: accentColor,
         mutedColor: mutedColor,
         cardColor: cardColor,

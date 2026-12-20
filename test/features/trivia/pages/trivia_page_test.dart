@@ -248,7 +248,8 @@ void main() {
       await scrollListTo(tester, readButton);
       await tester.tap(readButton);
       await tester.pumpAndSettle();
-      expect(openedRefs, <VerseReference>[const VerseReference('Esther', 8, 9)]);
+      expect(
+          openedRefs, <VerseReference>[const VerseReference('Esther', 8, 9)]);
 
       await scrollListTo(
         tester,
@@ -285,7 +286,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      await scrollListTo(tester, find.text('Almost Every Letter of the Alphabet'));
+      await scrollListTo(
+          tester, find.text('Almost Every Letter of the Alphabet'));
       expect(tester.takeException(), isNull);
       expect(find.text('Almost Every Letter of the Alphabet'), findsOneWidget);
     });

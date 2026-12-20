@@ -13,9 +13,12 @@ void main() {
       expect(BibleTriviaService.countWords(''), 0);
       expect(BibleTriviaService.countWords('   \n\t  '), 0);
       expect(BibleTriviaService.countWords('Jesus wept.'), 2);
-      expect(BibleTriviaService.countWords('Then were the king\u2019s scribes.'), 5);
       expect(
-        BibleTriviaService.countWords('concerning Maher\u2013shalal\u2013hash\u2013baz.'),
+          BibleTriviaService.countWords('Then were the king\u2019s scribes.'),
+          5);
+      expect(
+        BibleTriviaService.countWords(
+            'concerning Maher\u2013shalal\u2013hash\u2013baz.'),
         2,
       );
       expect(BibleTriviaService.countWords('... ---'), 0);
@@ -33,18 +36,40 @@ void main() {
       expect(snapshot, isNull);
     });
 
-    test('computes odd middle chapter and verse, tie-breaking, and books without God', () {
+    test(
+        'computes odd middle chapter and verse, tie-breaking, and books without God',
+        () {
       final titles = const <BookTitle>[
         BookTitle(testament: 'old', key: 'Genesis', val: ''),
         BookTitle(testament: 'old', key: 'Ruth', val: ''),
         BookTitle(testament: 'new', key: 'Jude', val: ''),
       ];
       final data = BibleData.fromVerses(const <Book>[
-        Book(id: 'Gen', book: 'Genesis', chapter: 1, verse: 1, text: 'God spoke.'),
-        Book(id: 'Gen', book: 'Genesis', chapter: 1, verse: 2, text: 'Alpha beta'),
+        Book(
+            id: 'Gen',
+            book: 'Genesis',
+            chapter: 1,
+            verse: 1,
+            text: 'God spoke.'),
+        Book(
+            id: 'Gen',
+            book: 'Genesis',
+            chapter: 1,
+            verse: 2,
+            text: 'Alpha beta'),
         Book(id: 'Rut', book: 'Ruth', chapter: 1, verse: 1, text: 'Quiet.'),
-        Book(id: 'Jud', book: 'Jude', chapter: 1, verse: 1, text: 'One two three.'),
-        Book(id: 'Jud', book: 'Jude', chapter: 2, verse: 1, text: 'Alpha gamma delta.'),
+        Book(
+            id: 'Jud',
+            book: 'Jude',
+            chapter: 1,
+            verse: 1,
+            text: 'One two three.'),
+        Book(
+            id: 'Jud',
+            book: 'Jude',
+            chapter: 2,
+            verse: 1,
+            text: 'Alpha gamma delta.'),
       ]);
 
       final snapshot = BibleTriviaService.compute(
@@ -84,8 +109,8 @@ void main() {
     late Map<String, TriviaItem> byId;
 
     setUpAll(() {
-      final rawVerses =
-          jsonDecode(File('assets/kjv.json').readAsStringSync()) as List<dynamic>;
+      final rawVerses = jsonDecode(File('assets/kjv.json').readAsStringSync())
+          as List<dynamic>;
       final rawTitles =
           jsonDecode(File('assets/booktitle.json').readAsStringSync())
               as List<dynamic>;
@@ -130,7 +155,8 @@ void main() {
       expect(byId['middle_verse']!.answer, 'Psalms 103:1-2');
       expect(byId['middle_verse']!.links.length, 2);
 
-      expect(byId['longest_word']!.answer, 'Maher\u2013shalal\u2013hash\u2013baz');
+      expect(
+          byId['longest_word']!.answer, 'Maher\u2013shalal\u2013hash\u2013baz');
       expect(byId['longest_word']!.metric, '18 letters');
       expect(byId['longest_word']!.detail, contains('Isaiah 8:1'));
 
@@ -144,7 +170,8 @@ void main() {
       expect(byId['middle_chapter']!.metric, 'Chapter 595 of 1,189');
 
       expect(
-        byId['single_chapter_books']!.links
+        byId['single_chapter_books']!
+            .links
             .map((TriviaLink l) => l.label)
             .toList(),
         <String>['Obadiah', 'Philemon', '2 John', '3 John', 'Jude'],
@@ -160,7 +187,8 @@ void main() {
       expect(byId['shortest_book_words']!.metric, '294 words, 1 chapter');
 
       expect(
-        byId['books_without_god']!.links
+        byId['books_without_god']!
+            .links
             .map((TriviaLink l) => l.label)
             .toList(),
         <String>['Esther', 'Song of Solomon'],

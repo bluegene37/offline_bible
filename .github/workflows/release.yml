@@ -574,10 +574,21 @@ jobs:
         id: version
         run: echo "version=$(grep '^version:' pubspec.yaml | awk '{print $2}' | cut -d+ -f1)" >> "$GITHUB_OUTPUT"
 
+      # Gene - Dec, 20, 2026: locate built macOS .app bundle dynamically instead of hardcoding its name
+      # - name: Stage macOS artifacts
+      #   run: |
+      #     mkdir -p dist
+      #     (cd build/macos/Build/Products/Release && zip -r - "Offline Bible.app") \
+      #       > "dist/macos-app-${{ steps.version.outputs.version }}.zip"
       - name: Stage macOS artifacts
         run: |
           mkdir -p dist
-          (cd build/macos/Build/Products/Release && zip -r - "Offline Bible.app") \
+          APP_BUNDLE=$(find build/macos/Build/Products/Release -maxdepth 1 -name "*.app" -exec basename {} \; | head -n 1)
+          if [ -z "$APP_BUNDLE" ]; then
+            echo "::error::No macOS .app bundle found in build/macos/Build/Products/Release!"
+            exit 1
+          fi
+          (cd build/macos/Build/Products/Release && zip -r - "$APP_BUNDLE") \
             > "dist/macos-app-${{ steps.version.outputs.version }}.zip"
 
       - name: Upload macOS artifacts

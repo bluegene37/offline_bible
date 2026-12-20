@@ -124,8 +124,8 @@ class AppController extends GetxController {
     await _loadBibleData();
 
     final bibleController = Get.find<BibleController>();
-    final launchVerse =
-        _pendingWidgetVerse ?? await HomeWidgetService.consumeInitialLaunchVerse();
+    final launchVerse = _pendingWidgetVerse ??
+        await HomeWidgetService.consumeInitialLaunchVerse();
     _pendingWidgetVerse = null;
 
     if (launchVerse != null &&
