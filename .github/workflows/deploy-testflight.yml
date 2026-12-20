@@ -40,10 +40,18 @@ concurrency:
 jobs:
   deploy-testflight:
     name: Build & Deploy to TestFlight
-    runs-on: macos-latest
+    # Gene - Dec, 20, 2026: switch to xcode-27 runner so iOS builds use the iOS 27 SDK
+    # runs-on: macos-latest
+    runs-on: xcode-27
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      # Gene - Dec, 20, 2026: print Xcode and iOS SDK versions in the build log
+      - name: Check Xcode and iOS SDK version
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
