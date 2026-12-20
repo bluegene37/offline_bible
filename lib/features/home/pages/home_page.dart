@@ -10,6 +10,8 @@ import '../../search/pages/search_page.dart';
 import '../../notes/pages/notes_page.dart';
 import '../../settings/pages/settings_page.dart';
 import '../../plans/pages/reading_plans_page.dart';
+// Gene - Dec, 20, 2026: import trivia page for Library navigation
+import '../../trivia/pages/trivia_page.dart';
 import '../../bible/widgets/floating_navigation.dart';
 import '../../bible/widgets/quick_picker_sheet.dart';
 import '../../bible/widgets/quick_display_sheet.dart';
@@ -122,9 +124,32 @@ class HomePage extends StatelessWidget {
       );
     }
 
+    // Gene - Dec, 20, 2026: show a back button to Settings when viewing Bible Trivia
+    // return AppBar(
+    //   centerTitle: true,
+    //   elevation: 0,
+    //   title: Obx(() => Text(
+    //         currentIndex == AppConstants.chaptersPageIndex
+    //             ? controller.bookSelected.value
+    //             : controller.barTitle.value,
+    //         style: const TextStyle(
+    //           fontSize: 20,
+    //           fontWeight: FontWeight.w600,
+    //           letterSpacing: -0.5,
+    //         ),
+    //       )),
+    // );
     return AppBar(
       centerTitle: true,
       elevation: 0,
+      leading: currentIndex == AppConstants.triviaPageIndex
+          ? IconButton(
+              icon: const Icon(Icons.arrow_back),
+              tooltip: 'Back to Settings',
+              onPressed: () =>
+                  controller.navigateToPage(AppConstants.settingsPageIndex),
+            )
+          : null,
       title: Obx(() => Text(
             currentIndex == AppConstants.chaptersPageIndex
                 ? controller.bookSelected.value
@@ -158,6 +183,9 @@ class HomePage extends StatelessWidget {
         return const NotesPage();
       case AppConstants.settingsPageIndex:
         return const SettingsPage();
+      // Gene - Dec, 20, 2026: render TriviaPage for the trivia route index
+      case AppConstants.triviaPageIndex:
+        return const TriviaPage();
       default:
         return BiblePage(
           bookTitle: appController.bookSelected.value,

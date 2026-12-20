@@ -520,6 +520,10 @@ class AppController extends GetxController {
       case AppConstants.settingsPageIndex:
         barTitle.value = "Settings";
         break;
+      // Gene - Dec, 20, 2026: set app bar title for the trivia view
+      case AppConstants.triviaPageIndex:
+        barTitle.value = "Bible Trivia";
+        break;
     }
   }
 

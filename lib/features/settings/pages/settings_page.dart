@@ -299,6 +299,13 @@ class SettingsPage extends StatelessWidget {
           title: const Text('Reading Plans'),
           onTap: () => controller.navigateToPage(AppConstants.plansPageIndex),
         ),
+        // Gene - Dec, 20, 2026: add Bible Trivia entry under Library
+        ListTile(
+          leading: const Icon(Icons.lightbulb_outline_rounded),
+          title: const Text('Bible Trivia'),
+          subtitle: const Text('Longest verse, records and Bible facts'),
+          onTap: () => controller.navigateToPage(AppConstants.triviaPageIndex),
+        ),
       ],
     );
   }

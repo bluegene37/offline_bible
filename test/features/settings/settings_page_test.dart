@@ -143,5 +143,28 @@ void main() {
         await tester.pumpAndSettle();
       },
     );
+
+    // Gene - Dec, 20, 2026: verify Bible Trivia row routes to triviaPageIndex
+    testWidgets(
+      'Bible Trivia tile navigates to trivia page',
+      (tester) async {
+        await tester.pumpWidget(
+          const GetMaterialApp(home: SettingsPage()),
+        );
+        await tester.pumpAndSettle();
+
+        final tile = find.text('Bible Trivia');
+        await tester.ensureVisible(tile);
+        await tester.pumpAndSettle();
+
+        expect(tile, findsOneWidget);
+        await tester.tap(tile);
+        await tester.pumpAndSettle();
+
+        final appController = Get.find<AppController>();
+        expect(appController.globalIndex.value, AppConstants.triviaPageIndex);
+        expect(appController.barTitle.value, 'Bible Trivia');
+      },
+    );
   });
 }

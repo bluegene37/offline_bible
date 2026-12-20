@@ -19,6 +19,10 @@ class BibleService {
   static bool get isInitialized => _data != null;
   static bool get initFailed => _initFailed;
   static String get loadedVersion => _loadedVersion;
+  // Gene - Dec, 20, 2026: expose loaded BibleData and book titles for stats and trivia
+  static BibleData? get currentData => _data;
+  static List<BookTitle> get currentBookTitles =>
+      List<BookTitle>.unmodifiable(_bookTitles);
 
   /// Completes when the current initialize/switch finishes (with an error if
   /// loading failed), so callers can await instead of polling.

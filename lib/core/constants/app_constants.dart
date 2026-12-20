@@ -36,6 +36,8 @@ class AppConstants {
   static const int searchPageIndex = 4;
   static const int notesPageIndex = 5;
   static const int settingsPageIndex = 6;
+  // Gene - Dec, 20, 2026: add trivia page route index
+  static const int triviaPageIndex = 7;
 
   // Curated reading fonts. Every name here must match a `family:` declared in
   // pubspec.yaml and backed by a .ttf in assets/fonts/, so the app never needs
