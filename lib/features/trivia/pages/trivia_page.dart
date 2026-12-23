@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -6,19 +9,39 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/controllers/app_controller.dart';
+import '../../../core/services/storage_service.dart';
 import '../../bible/services/bible_service.dart';
 import '../../bible/services/verse_of_the_day_service.dart';
+import '../services/bible_trivia_quiz_service.dart';
 import '../services/bible_trivia_service.dart';
 
 // Gene - Dec, 20, 2026: trivia screen showing Bible stats, records, and facts
+// class TriviaPage extends StatefulWidget {
+//   final BibleTriviaSnapshot? initialSnapshot;
+//   final void Function(VerseReference ref)? onOpenReference;
+//
+//   const TriviaPage({
+//     super.key,
+//     this.initialSnapshot,
+//     this.onOpenReference,
+//   });
+//
+//   @override
+//   State<TriviaPage> createState() => _TriviaPageState();
+// }
+// Gene - Dec, 23, 2026: accept optional quiz questions and seed for offline quiz mode and tests
 class TriviaPage extends StatefulWidget {
   final BibleTriviaSnapshot? initialSnapshot;
   final void Function(VerseReference ref)? onOpenReference;
+  final List<TriviaQuizQuestion>? initialQuizQuestions;
+  final int? quizRandomSeed;
 
   const TriviaPage({
     super.key,
     this.initialSnapshot,
     this.onOpenReference,
+    this.initialQuizQuestions,
+    this.quizRandomSeed,
   });
 
   @override
@@ -27,6 +50,8 @@ class TriviaPage extends StatefulWidget {
 
 class _TriviaPageState extends State<TriviaPage> {
   static const int _collapseThreshold = 180;
+  static const String _bestStreakSettingKey = 'triviaQuizBestStreak';
+  static const List<String> _optionLabels = <String>['A', 'B', 'C', 'D'];
   static const List<TriviaCategory> _orderedSections = <TriviaCategory>[
     TriviaCategory.verses,
     TriviaCategory.chapters,
@@ -39,12 +64,162 @@ class _TriviaPageState extends State<TriviaPage> {
   bool _isLoading = false;
   String? _loadError;
 
+  // Gene - Dec, 23, 2026: state for shuffled no-repeat Bible trivia quiz session
+  late final Random _quizRandom;
+  List<TriviaQuizQuestion>? _allQuizQuestions;
+  bool _isLoadingQuiz = false;
+  String? _quizLoadError;
+  QuizTestamentFilter _quizFilter = QuizTestamentFilter.all;
+  List<TriviaQuizQuestion> _quizQueue = <TriviaQuizQuestion>[];
+  int _quizCursor = 0;
+  int? _selectedOptionIndex;
+  int _quizAnswered = 0;
+  int _quizCorrect = 0;
+  int _quizStreak = 0;
+  int _quizBestStreak = 0;
+
   @override
   void initState() {
     super.initState();
+    _quizRandom = widget.quizRandomSeed != null
+        ? Random(widget.quizRandomSeed)
+        : Random();
+    _quizBestStreak = _readBestStreak();
+    final seededQuestions = widget.initialQuizQuestions;
+    if (seededQuestions != null) {
+      _allQuizQuestions = seededQuestions;
+      _rebuildQuizQueue();
+    }
     if (widget.initialSnapshot == null && !BibleService.isInitialized) {
       _loadBibleData();
     }
+  }
+
+  int _readBestStreak() {
+    try {
+      final stored = StorageService.getSetting<int>(_bestStreakSettingKey, 0);
+      return stored < 0 ? 0 : stored;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  void _saveBestStreak(int value) {
+    try {
+      unawaited(StorageService.setSetting<int>(_bestStreakSettingKey, value));
+    } catch (_) {
+      // Ignore storage errors in headless contexts.
+    }
+  }
+
+  Future<void> _ensureQuizLoaded() async {
+    if (_allQuizQuestions != null || _isLoadingQuiz) return;
+    setState(() {
+      _isLoadingQuiz = true;
+      _quizLoadError = null;
+    });
+    try {
+      final loaded = await BibleTriviaQuizService.loadQuestions();
+      if (!mounted) return;
+      setState(() {
+        _allQuizQuestions = loaded;
+        _isLoadingQuiz = false;
+        _rebuildQuizQueue();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingQuiz = false;
+        _quizLoadError = 'Could not load quiz questions.';
+      });
+    }
+  }
+
+  void _rebuildQuizQueue() {
+    final all = _allQuizQuestions;
+    if (all == null) {
+      _quizQueue = <TriviaQuizQuestion>[];
+      _quizCursor = 0;
+      _selectedOptionIndex = null;
+      return;
+    }
+    final filtered = BibleTriviaQuizService.filter(all, _quizFilter);
+    final shuffled = List<TriviaQuizQuestion>.from(filtered);
+    if (shuffled.length > 1) {
+      shuffled.shuffle(_quizRandom);
+    }
+    _quizQueue = shuffled;
+    _quizCursor = 0;
+    _selectedOptionIndex = null;
+  }
+
+  void _selectCategory(TriviaCategory category) {
+    setState(() {
+      _selectedCategory = category;
+    });
+    if (category == TriviaCategory.quiz) {
+      _ensureQuizLoaded();
+    }
+  }
+
+  void _selectQuizFilter(QuizTestamentFilter filter) {
+    if (_quizFilter == filter) return;
+    setState(() {
+      _quizFilter = filter;
+      _rebuildQuizQueue();
+    });
+  }
+
+  void _answerQuestion(TriviaQuizQuestion question, int optionIndex) {
+    if (_selectedOptionIndex != null) return;
+    final isCorrect = optionIndex == question.answerIndex;
+    var nextBest = _quizBestStreak;
+    setState(() {
+      _selectedOptionIndex = optionIndex;
+      _quizAnswered++;
+      if (isCorrect) {
+        _quizCorrect++;
+        _quizStreak++;
+        if (_quizStreak > nextBest) {
+          nextBest = _quizStreak;
+          _quizBestStreak = nextBest;
+        }
+      } else {
+        _quizStreak = 0;
+      }
+    });
+    if (isCorrect && nextBest == _quizStreak) {
+      _saveBestStreak(nextBest);
+    }
+  }
+
+  void _nextQuestion() {
+    if (_quizQueue.isEmpty) return;
+    setState(() {
+      if (_quizCursor + 1 < _quizQueue.length) {
+        _quizCursor++;
+        _selectedOptionIndex = null;
+      } else {
+        _rebuildQuizQueue();
+      }
+    });
+  }
+
+  void _resetQuizSession() {
+    setState(() {
+      _quizAnswered = 0;
+      _quizCorrect = 0;
+      _quizStreak = 0;
+      _rebuildQuizQueue();
+    });
+  }
+
+  String? _lookupVersePreview(VerseReference ref) {
+    if (!BibleService.isInitialized) return null;
+    final verse = BibleService.verseOrNull(ref.book, ref.chapter, ref.verse);
+    final text = verse?.text.trim();
+    if (text == null || text.isEmpty) return null;
+    return text;
   }
 
   Future<void> _loadBibleData() async {
@@ -147,27 +322,48 @@ class _TriviaPageState extends State<TriviaPage> {
                   _buildHeader(snapshot, accentColor, mutedColor),
                   const SizedBox(height: 14),
                   _buildCategoryChips(accentColor, isDark),
-                  if (_selectedCategory == TriviaCategory.all) ...[
+                  // Gene - Dec, 23, 2026: show quiz mode or overview with quiz prompt
+                  if (_selectedCategory == TriviaCategory.quiz) ...[
                     const SizedBox(height: 16),
-                    _buildOverviewGrid(
-                      snapshot.overview,
-                      accentColor,
-                      mutedColor,
-                      cardColor,
-                      borderColor,
+                    ..._buildQuizSection(
+                      appController: controller,
+                      fontFamily: fontFamily,
+                      accentColor: accentColor,
+                      mutedColor: mutedColor,
+                      cardColor: cardColor,
+                      borderColor: borderColor,
+                      isDark: isDark,
+                    ),
+                  ] else ...[
+                    if (_selectedCategory == TriviaCategory.all) ...[
+                      const SizedBox(height: 16),
+                      _buildOverviewGrid(
+                        snapshot.overview,
+                        accentColor,
+                        mutedColor,
+                        cardColor,
+                        borderColor,
+                      ),
+                      const SizedBox(height: 12),
+                      _buildStartQuizCard(
+                        accentColor: accentColor,
+                        mutedColor: mutedColor,
+                        cardColor: cardColor,
+                        borderColor: borderColor,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    ..._buildTriviaSections(
+                      snapshot: snapshot,
+                      appController: controller,
+                      fontFamily: fontFamily,
+                      accentColor: accentColor,
+                      mutedColor: mutedColor,
+                      cardColor: cardColor,
+                      borderColor: borderColor,
+                      isDark: isDark,
                     ),
                   ],
-                  const SizedBox(height: 8),
-                  ..._buildTriviaSections(
-                    snapshot: snapshot,
-                    appController: controller,
-                    fontFamily: fontFamily,
-                    accentColor: accentColor,
-                    mutedColor: mutedColor,
-                    cardColor: cardColor,
-                    borderColor: borderColor,
-                    isDark: isDark,
-                  ),
                 ],
               );
             });
@@ -234,9 +430,8 @@ class _TriviaPageState extends State<TriviaPage> {
           selected: isSelected,
           onSelected: (bool selected) {
             if (selected) {
-              setState(() {
-                _selectedCategory = category;
-              });
+              // Gene - Dec, 23, 2026: trigger lazy quiz loading when switching to Quiz
+              _selectCategory(category);
             }
           },
           backgroundColor: Colors.transparent,
@@ -357,6 +552,619 @@ class _TriviaPageState extends State<TriviaPage> {
           ],
         );
       },
+    );
+  }
+
+  // Gene - Dec, 23, 2026: entry card on the All view to jump into the offline quiz
+  Widget _buildStartQuizCard({
+    required Color accentColor,
+    required Color mutedColor,
+    required Color cardColor,
+    required Color borderColor,
+  }) {
+    final loadedCount = _allQuizQuestions?.length;
+    final subtitle = loadedCount != null
+        ? 'Test your knowledge with $loadedCount offline questions linked to Scripture.'
+        : 'Test your knowledge with 1,100+ offline questions linked to Scripture.';
+
+    return Card(
+      margin: EdgeInsets.zero,
+      color: cardColor,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    Icons.quiz_outlined,
+                    color: accentColor,
+                    size: 20,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Bible Trivia Quiz',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          height: 1.35,
+                          color: mutedColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: accentColor,
+                ),
+                onPressed: () => _selectCategory(TriviaCategory.quiz),
+                icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                label: const Text('Start Quiz'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // Gene - Dec, 23, 2026: interactive multiple-choice quiz section with score and verse check
+  List<Widget> _buildQuizSection({
+    required AppController appController,
+    required String fontFamily,
+    required Color accentColor,
+    required Color mutedColor,
+    required Color cardColor,
+    required Color borderColor,
+    required bool isDark,
+  }) {
+    if (_isLoadingQuiz) {
+      return const <Widget>[
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 48),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
+    }
+
+    if (_quizLoadError != null) {
+      return <Widget>[
+        Card(
+          margin: EdgeInsets.zero,
+          color: cardColor,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: borderColor),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                Text(
+                  _quizLoadError!,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _ensureQuizLoaded,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ];
+    }
+
+    final allQuestions = _allQuizQuestions;
+    if (allQuestions == null) {
+      return const <Widget>[
+        Padding(
+          padding: EdgeInsets.symmetric(vertical: 48),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
+    }
+
+    final poolCount = _quizQueue.length;
+    final widgets = <Widget>[
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final filter in QuizTestamentFilter.values)
+            ChoiceChip(
+              label: Text(filter.label),
+              selected: _quizFilter == filter,
+              onSelected: (bool selected) {
+                if (selected) _selectQuizFilter(filter);
+              },
+              selectedColor: accentColor.withValues(alpha: 0.2),
+              labelStyle: TextStyle(
+                color: _quizFilter == filter
+                    ? accentColor
+                    : (isDark ? Colors.white70 : Colors.black54),
+                fontWeight:
+                    _quizFilter == filter ? FontWeight.bold : FontWeight.normal,
+              ),
+              side: BorderSide(
+                color: _quizFilter == filter
+                    ? accentColor
+                    : (isDark ? Colors.white24 : Colors.black26),
+              ),
+            ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              '${NumberFormat.decimalPattern().format(poolCount)} '
+              '${poolCount == 1 ? 'question' : 'questions'}',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: accentColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      _buildQuizScoreCard(
+        accentColor: accentColor,
+        mutedColor: mutedColor,
+        cardColor: cardColor,
+        borderColor: borderColor,
+      ),
+      const SizedBox(height: 12),
+    ];
+
+    if (_quizQueue.isEmpty) {
+      widgets.add(
+        Card(
+          margin: EdgeInsets.zero,
+          color: cardColor,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: borderColor),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              'No questions available for ${_quizFilter.label}.',
+              style: TextStyle(color: mutedColor),
+            ),
+          ),
+        ),
+      );
+      return widgets;
+    }
+
+    final question = _quizQueue[_quizCursor];
+    final selectedIndex = _selectedOptionIndex;
+    final hasAnswered = selectedIndex != null;
+    final versePreview = hasAnswered ? _lookupVersePreview(question.ref) : null;
+    final correctColor = isDark ? Colors.green.shade300 : Colors.green.shade700;
+    final wrongColor = isDark ? Colors.red.shade300 : Colors.red.shade700;
+
+    widgets.add(
+      Card(
+        margin: EdgeInsets.zero,
+        color: cardColor,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: borderColor),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accentColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            question.testamentLabel,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w600,
+                              color: accentColor,
+                            ),
+                          ),
+                        ),
+                        Text(
+                          'Q${_quizCursor + 1} of $poolCount',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: mutedColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.copy_rounded, size: 20),
+                    tooltip: 'Copy question',
+                    onPressed: () {
+                      final text = question.shareText(
+                        revealAnswer: hasAnswered,
+                        versePreview: versePreview,
+                      );
+                      Clipboard.setData(ClipboardData(text: text));
+                      Get.snackbar('Copied', 'Question copied');
+                    },
+                  ),
+                  Builder(
+                    builder: (BuildContext buttonContext) => IconButton(
+                      icon: const Icon(Icons.share_rounded, size: 20),
+                      tooltip: 'Share question',
+                      onPressed: () {
+                        final box =
+                            buttonContext.findRenderObject() as RenderBox?;
+                        final origin = box != null && box.hasSize
+                            ? box.localToGlobal(Offset.zero) & box.size
+                            : null;
+                        final text = question.shareText(
+                          revealAnswer: hasAnswered,
+                          versePreview: versePreview,
+                        );
+                        SharePlus.instance.share(
+                          ShareParams(
+                            text: text,
+                            sharePositionOrigin: origin,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                question.question,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  height: 1.35,
+                ),
+              ),
+              const SizedBox(height: 14),
+              for (var i = 0; i < question.options.length; i++)
+                _buildQuizOptionTile(
+                  label: _optionLabels[i],
+                  text: question.options[i],
+                  index: i,
+                  answerIndex: question.answerIndex,
+                  selectedIndex: selectedIndex,
+                  accentColor: accentColor,
+                  correctColor: correctColor,
+                  wrongColor: wrongColor,
+                  borderColor: borderColor,
+                  isDark: isDark,
+                  onTap: () => _answerQuestion(question, i),
+                ),
+              if (hasAnswered) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: (selectedIndex == question.answerIndex
+                            ? correctColor
+                            : wrongColor)
+                        .withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: (selectedIndex == question.answerIndex
+                              ? correctColor
+                              : wrongColor)
+                          .withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        selectedIndex == question.answerIndex
+                            ? 'Correct - ${question.refLabel}'
+                            : 'Answer: ${question.correctAnswer} (${question.refLabel})',
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.bold,
+                          color: selectedIndex == question.answerIndex
+                              ? correctColor
+                              : wrongColor,
+                        ),
+                      ),
+                      if (versePreview != null) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          versePreview,
+                          style: TextStyle(
+                            fontFamily: fontFamily,
+                            fontSize: 14,
+                            fontStyle: FontStyle.italic,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        onPressed: () =>
+                            _openReference(appController, question.ref),
+                        icon: const Icon(Icons.menu_book_outlined, size: 18),
+                        label: const Text('Read in Bible'),
+                      ),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: accentColor,
+                        ),
+                        onPressed: _nextQuestion,
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                        label: const Text('Next Question'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+
+    widgets.add(
+      Padding(
+        padding: const EdgeInsets.only(top: 14),
+        child: Text(
+          'Questions adapted from ${BibleTriviaQuizService.attributionLabel}.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 12,
+            color: mutedColor,
+          ),
+        ),
+      ),
+    );
+
+    return widgets;
+  }
+
+  Widget _buildQuizScoreCard({
+    required Color accentColor,
+    required Color mutedColor,
+    required Color cardColor,
+    required Color borderColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
+      ),
+      child: Wrap(
+        spacing: 16,
+        runSpacing: 8,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          _buildScoreMetric(
+            label: 'Score',
+            value: '$_quizCorrect / $_quizAnswered',
+            mutedColor: mutedColor,
+            accentColor: accentColor,
+          ),
+          _buildScoreMetric(
+            label: 'Streak',
+            value: '$_quizStreak',
+            mutedColor: mutedColor,
+            accentColor: accentColor,
+          ),
+          _buildScoreMetric(
+            label: 'Best',
+            value: '$_quizBestStreak',
+            mutedColor: mutedColor,
+            accentColor: accentColor,
+          ),
+          TextButton.icon(
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              minimumSize: const Size(0, 36),
+            ),
+            onPressed: _resetQuizSession,
+            icon: const Icon(Icons.refresh_rounded, size: 18),
+            label: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScoreMetric({
+    required String label,
+    required String value,
+    required Color mutedColor,
+    required Color accentColor,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(fontSize: 11.5, color: mutedColor),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: accentColor,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildQuizOptionTile({
+    required String label,
+    required String text,
+    required int index,
+    required int answerIndex,
+    required int? selectedIndex,
+    required Color accentColor,
+    required Color correctColor,
+    required Color wrongColor,
+    required Color borderColor,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    final hasAnswered = selectedIndex != null;
+    final isCorrectOption = index == answerIndex;
+    final isChosenWrong =
+        hasAnswered && index == selectedIndex && !isCorrectOption;
+
+    Color tileBorder = borderColor;
+    Color tileBackground = isDark
+        ? Colors.white.withValues(alpha: 0.03)
+        : Colors.black.withValues(alpha: 0.02);
+    Color badgeColor = accentColor;
+    IconData? trailingIcon;
+    Color? trailingColor;
+
+    if (hasAnswered && isCorrectOption) {
+      tileBorder = correctColor;
+      tileBackground = correctColor.withValues(alpha: 0.12);
+      badgeColor = correctColor;
+      trailingIcon = Icons.check_circle_rounded;
+      trailingColor = correctColor;
+    } else if (isChosenWrong) {
+      tileBorder = wrongColor;
+      tileBackground = wrongColor.withValues(alpha: 0.12);
+      badgeColor = wrongColor;
+      trailingIcon = Icons.cancel_rounded;
+      trailingColor = wrongColor;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: tileBackground,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: tileBorder,
+            width: hasAnswered && (isCorrectOption || isChosenWrong) ? 1.5 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: hasAnswered ? null : onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: badgeColor.withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.bold,
+                      color: badgeColor,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      text,
+                      style: const TextStyle(fontSize: 14.5, height: 1.3),
+                    ),
+                  ),
+                ),
+                if (trailingIcon != null) ...[
+                  const SizedBox(width: 8),
+                  Icon(trailingIcon, size: 20, color: trailingColor),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 

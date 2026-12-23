@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:offline_bible/features/bible/models/book_model.dart';
 import 'package:offline_bible/features/bible/services/bible_data.dart';
+import 'package:offline_bible/features/trivia/services/bible_trivia_quiz_service.dart';
 import 'package:offline_bible/features/trivia/services/bible_trivia_service.dart';
 
 // Gene - Dec, 20, 2026: unit and KJV asset tests for BibleTriviaService
@@ -201,6 +202,97 @@ void main() {
       expect(byId['parallel_chapters']!.links.length, 2);
       expect(byId['methuselah_age']!.metric, '969 years');
       expect(byId['shortest_greek_verse']!.answer, '1 Thessalonians 5:16');
+
+      // Gene - Dec, 23, 2026: verify the 12 added curated fun facts against bundled KJV
+      expect(byId['parallel_psalms']!.answer, 'Psalms 14 & Psalms 53');
+      expect(byId['parallel_psalms']!.metric, '7 & 6 verses');
+      expect(byId['books_named_after_women']!.answer, 'Ruth & Esther');
+      expect(byId['never_died']!.links.length, 2);
+      expect(byId['youngest_king']!.metric, '7 years old');
+      expect(byId['first_divine_question']!.answer, 'Genesis 3:9');
+      expect(byId['first_recorded_song']!.answer, 'Exodus 15:1');
+      expect(byId['lamentations_acrostics']!.metric, '22, 22, 66, 22 verses');
+      expect(byId['proverbs_31_acrostic']!.answer, 'Proverbs 31:10-31');
+      expect(byId['psalm_107_refrain']!.links.length, 4);
+      expect(byId['first_miracle_of_jesus']!.answer, 'John 2:1-11');
+      expect(byId['seven_i_am_statements']!.links.length, 7);
+      expect(byId['longest_prayer_of_jesus']!.metric, '26 verses');
+    });
+  });
+
+  // Gene - Dec, 23, 2026: validate bundled MIT trivia quiz dataset against kjv.json
+  group('BibleTriviaQuizService', () {
+    late BibleData kjvData;
+    late List<TriviaQuizQuestion> questions;
+
+    setUpAll(() {
+      final rawVerses = jsonDecode(File('assets/kjv.json').readAsStringSync())
+          as List<dynamic>;
+      kjvData = BibleData.fromFlatJson(rawVerses);
+      final rawQuiz = File('assets/bible_trivia.json').readAsStringSync();
+      questions = BibleTriviaQuizService.parseJson(rawQuiz);
+    });
+
+    test('loads over 1,000 valid unique quiz questions backed by KJV', () {
+      expect(questions.length, greaterThanOrEqualTo(1000));
+
+      final ids = <String>{};
+      final texts = <String>{};
+      var otCount = 0;
+      var ntCount = 0;
+
+      for (final q in questions) {
+        expect(ids.add(q.id), isTrue, reason: 'Duplicate id ${q.id}');
+        expect(
+          texts.add(q.question.toLowerCase()),
+          isTrue,
+          reason: 'Duplicate question ${q.question}',
+        );
+        expect(q.options.length, 4);
+        expect(
+          q.options.map((String o) => o.toLowerCase()).toSet().length,
+          4,
+          reason: 'Duplicate options in ${q.id}',
+        );
+        expect(q.answerIndex, inInclusiveRange(0, 3));
+        expect(q.testament, anyOf('old', 'new'));
+        if (q.testament == 'old') {
+          otCount++;
+        } else {
+          ntCount++;
+        }
+
+        final verses = kjvData.chapterVerses(q.ref.book, q.ref.chapter);
+        final exists = verses.any((Book v) => v.verse == q.ref.verse);
+        expect(
+          exists,
+          isTrue,
+          reason: 'Missing verse ${q.ref.label} for ${q.id}',
+        );
+      }
+
+      expect(otCount, greaterThan(0));
+      expect(ntCount, greaterThan(0));
+    });
+
+    test('filters questions by testament', () {
+      final ot = BibleTriviaQuizService.filter(
+        questions,
+        QuizTestamentFilter.oldTestament,
+      );
+      final nt = BibleTriviaQuizService.filter(
+        questions,
+        QuizTestamentFilter.newTestament,
+      );
+      final all = BibleTriviaQuizService.filter(
+        questions,
+        QuizTestamentFilter.all,
+      );
+
+      expect(all.length, questions.length);
+      expect(ot.length + nt.length, questions.length);
+      expect(ot.every((TriviaQuizQuestion q) => q.testament == 'old'), isTrue);
+      expect(nt.every((TriviaQuizQuestion q) => q.testament == 'new'), isTrue);
     });
   });
 }

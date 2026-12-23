@@ -24,7 +24,7 @@
 	<string>????</string>
 	<!-- Gene - Dec, 3, 2026: Register offlinebible URL scheme for widget deep links without Flutter default route hijacking -->
 	<!-- Gene - Dec, 8, 2026: hide widget URL scheme until home screen widget is ready -->
-	<!--
+	<!-- Gene - Dec, 23, 2026: re-enable offlinebible URL scheme for widget taps -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -38,13 +38,11 @@
 			</array>
 		</dict>
 	</array>
-	-->
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
-	<!--
+	<!-- Gene - Dec, 23, 2026: let AppDelegate handle widget URLs instead of Flutter default deep linking -->
 	<key>FlutterDeepLinkingEnabled</key>
 	<false/>
-	-->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

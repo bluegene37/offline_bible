@@ -6,8 +6,32 @@ import '../../bible/services/bible_service.dart';
 import '../../bible/services/verse_of_the_day_service.dart';
 
 // Gene - Dec, 20, 2026: compute live Bible stats, records, and curated facts from loaded data
+// enum TriviaCategory {
+//   all,
+//   verses,
+//   chapters,
+//   books,
+//   facts;
+//
+//   String get label {
+//     switch (this) {
+//       case TriviaCategory.all:
+//         return 'All';
+//       case TriviaCategory.verses:
+//         return 'Verses';
+//       case TriviaCategory.chapters:
+//         return 'Chapters';
+//       case TriviaCategory.books:
+//         return 'Books';
+//       case TriviaCategory.facts:
+//         return 'Fun Facts';
+//     }
+//   }
+// }
+// Gene - Dec, 23, 2026: add Quiz tab for bundled multiple-choice trivia questions
 enum TriviaCategory {
   all,
+  quiz,
   verses,
   chapters,
   books,
@@ -17,6 +41,8 @@ enum TriviaCategory {
     switch (this) {
       case TriviaCategory.all:
         return 'All';
+      case TriviaCategory.quiz:
+        return 'Quiz';
       case TriviaCategory.verses:
         return 'Verses';
       case TriviaCategory.chapters:
@@ -877,6 +903,293 @@ class BibleTriviaService {
           detail: 'Shorter than John 11:35 in the original Greek text.',
           versePreview: thess516.text.trim(),
           primaryRef: const VerseReference('1 Thessalonians', 5, 16),
+        ),
+      );
+    }
+
+    // Gene - Dec, 23, 2026: add more curated fun facts checked against loaded books and verses
+    final psalm14 = data.chapterVerses('Psalms', 14);
+    final psalm53 = data.chapterVerses('Psalms', 53);
+    if (psalm14.isNotEmpty && psalm53.isNotEmpty) {
+      items.add(
+        TriviaItem(
+          id: 'parallel_psalms',
+          category: TriviaCategory.facts,
+          title: 'Twin Psalms',
+          answer: 'Psalms 14 & Psalms 53',
+          metric: '${psalm14.length} & ${psalm53.length} verses',
+          detail:
+              'These two psalms repeat almost word for word in different books of the Psalter.',
+          links: const <TriviaLink>[
+            TriviaLink(
+              label: 'Psalms 14',
+              ref: VerseReference('Psalms', 14, 1),
+            ),
+            TriviaLink(
+              label: 'Psalms 53',
+              ref: VerseReference('Psalms', 53, 1),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (bookStats.containsKey('Ruth') && bookStats.containsKey('Esther')) {
+      items.add(
+        const TriviaItem(
+          id: 'books_named_after_women',
+          category: TriviaCategory.facts,
+          title: 'Books Named After Women',
+          answer: 'Ruth & Esther',
+          metric: '2 books',
+          detail:
+              'Ruth and Esther are the only two books in the 66-book canon titled after women.',
+          links: <TriviaLink>[
+            TriviaLink(label: 'Ruth', ref: VerseReference('Ruth', 1, 1)),
+            TriviaLink(label: 'Esther', ref: VerseReference('Esther', 1, 1)),
+          ],
+        ),
+      );
+    }
+
+    final gen524 = _findVerse(data, 'Genesis', 5, 24);
+    final kings211 = _findVerse(data, '2 Kings', 2, 11);
+    if (gen524 != null && kings211 != null) {
+      items.add(
+        const TriviaItem(
+          id: 'never_died',
+          category: TriviaCategory.facts,
+          title: 'Taken Without Dying',
+          answer: 'Enoch & Elijah',
+          metric: '2 accounts',
+          detail:
+              'Enoch walked with God until God took him, and Elijah went up by a whirlwind.',
+          links: <TriviaLink>[
+            TriviaLink(
+              label: 'Genesis 5:24',
+              ref: VerseReference('Genesis', 5, 24),
+            ),
+            TriviaLink(
+              label: '2 Kings 2:11',
+              ref: VerseReference('2 Kings', 2, 11),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final kings1121 = _findVerse(data, '2 Kings', 11, 21);
+    final chron241 = _findVerse(data, '2 Chronicles', 24, 1);
+    if (kings1121 != null && chron241 != null) {
+      items.add(
+        TriviaItem(
+          id: 'youngest_king',
+          category: TriviaCategory.facts,
+          title: 'Youngest King in the Bible',
+          answer: 'Joash (2 Kings 11:21)',
+          metric: '7 years old',
+          detail:
+              'Jehoash (also called Joash) began reigning over Judah at age seven.',
+          versePreview: kings1121.text.trim(),
+          links: const <TriviaLink>[
+            TriviaLink(
+              label: '2 Kings 11:21',
+              ref: VerseReference('2 Kings', 11, 21),
+            ),
+            TriviaLink(
+              label: '2 Chronicles 24:1',
+              ref: VerseReference('2 Chronicles', 24, 1),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final gen39 = _findVerse(data, 'Genesis', 3, 9);
+    if (gen39 != null) {
+      items.add(
+        TriviaItem(
+          id: 'first_divine_question',
+          category: TriviaCategory.facts,
+          title: 'First Question God Asks',
+          answer: 'Genesis 3:9',
+          metric: 'First divine question',
+          detail:
+              'After Adam and Eve hid in the garden, God called out asking where Adam was.',
+          versePreview: gen39.text.trim(),
+          primaryRef: const VerseReference('Genesis', 3, 9),
+        ),
+      );
+    }
+
+    final exod151 = _findVerse(data, 'Exodus', 15, 1);
+    if (exod151 != null) {
+      items.add(
+        TriviaItem(
+          id: 'first_recorded_song',
+          category: TriviaCategory.facts,
+          title: 'First Recorded Song',
+          answer: 'Exodus 15:1',
+          metric: 'Song of the Sea',
+          detail:
+              'Moses and the Israelites sang this song after crossing the Red Sea.',
+          versePreview: exod151.text.trim(),
+          primaryRef: const VerseReference('Exodus', 15, 1),
+        ),
+      );
+    }
+
+    final lam1 = data.chapterVerses('Lamentations', 1).length;
+    final lam2 = data.chapterVerses('Lamentations', 2).length;
+    final lam3 = data.chapterVerses('Lamentations', 3).length;
+    final lam4 = data.chapterVerses('Lamentations', 4).length;
+    if (lam1 > 0 && lam2 > 0 && lam3 > 0 && lam4 > 0) {
+      items.add(
+        TriviaItem(
+          id: 'lamentations_acrostics',
+          category: TriviaCategory.facts,
+          title: 'Four Acrostic Poems',
+          answer: 'Lamentations 1-4',
+          metric: '$lam1, $lam2, $lam3, $lam4 verses',
+          detail:
+              'Chapters 1, 2, and 4 follow the 22 Hebrew letters once each; chapter 3 triples each letter.',
+          links: const <TriviaLink>[
+            TriviaLink(
+              label: 'Lam 1',
+              ref: VerseReference('Lamentations', 1, 1),
+            ),
+            TriviaLink(
+              label: 'Lam 2',
+              ref: VerseReference('Lamentations', 2, 1),
+            ),
+            TriviaLink(
+              label: 'Lam 3',
+              ref: VerseReference('Lamentations', 3, 1),
+            ),
+            TriviaLink(
+              label: 'Lam 4',
+              ref: VerseReference('Lamentations', 4, 1),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final prov3110 = _findVerse(data, 'Proverbs', 31, 10);
+    if (prov3110 != null) {
+      items.add(
+        TriviaItem(
+          id: 'proverbs_31_acrostic',
+          category: TriviaCategory.facts,
+          title: 'Hidden Alphabet Poem',
+          answer: 'Proverbs 31:10-31',
+          metric: '22 verses',
+          detail:
+              'Each verse in this passage starts with the next letter of the Hebrew alphabet.',
+          versePreview: prov3110.text.trim(),
+          primaryRef: const VerseReference('Proverbs', 31, 10),
+        ),
+      );
+    }
+
+    final ps1078 = _findVerse(data, 'Psalms', 107, 8);
+    if (ps1078 != null &&
+        _findVerse(data, 'Psalms', 107, 15) != null &&
+        _findVerse(data, 'Psalms', 107, 21) != null &&
+        _findVerse(data, 'Psalms', 107, 31) != null) {
+      items.add(
+        TriviaItem(
+          id: 'psalm_107_refrain',
+          category: TriviaCategory.facts,
+          title: 'Four-Part Refrain',
+          answer: 'Psalms 107',
+          metric: '4 refrains',
+          detail:
+              'A chorus praising God for his goodness repeats four times across this psalm.',
+          versePreview: ps1078.text.trim(),
+          links: const <TriviaLink>[
+            TriviaLink(label: '107:8', ref: VerseReference('Psalms', 107, 8)),
+            TriviaLink(label: '107:15', ref: VerseReference('Psalms', 107, 15)),
+            TriviaLink(label: '107:21', ref: VerseReference('Psalms', 107, 21)),
+            TriviaLink(label: '107:31', ref: VerseReference('Psalms', 107, 31)),
+          ],
+        ),
+      );
+    }
+
+    final john211 = _findVerse(data, 'John', 2, 11);
+    if (john211 != null && _findVerse(data, 'John', 2, 1) != null) {
+      items.add(
+        TriviaItem(
+          id: 'first_miracle_of_jesus',
+          category: TriviaCategory.facts,
+          title: 'First Miracle of Jesus',
+          answer: 'John 2:1-11',
+          metric: 'Cana of Galilee',
+          detail:
+              'Jesus turned water into wine at a wedding feast in Cana, his first recorded sign.',
+          versePreview: john211.text.trim(),
+          primaryRef: const VerseReference('John', 2, 1),
+        ),
+      );
+    }
+
+    final iAmRefs = const <TriviaLink>[
+      TriviaLink(label: 'John 6:35', ref: VerseReference('John', 6, 35)),
+      TriviaLink(label: 'John 8:12', ref: VerseReference('John', 8, 12)),
+      TriviaLink(label: 'John 10:9', ref: VerseReference('John', 10, 9)),
+      TriviaLink(label: 'John 10:11', ref: VerseReference('John', 10, 11)),
+      TriviaLink(label: 'John 11:25', ref: VerseReference('John', 11, 25)),
+      TriviaLink(label: 'John 14:6', ref: VerseReference('John', 14, 6)),
+      TriviaLink(label: 'John 15:1', ref: VerseReference('John', 15, 1)),
+    ];
+    if (iAmRefs.every(
+      (TriviaLink link) =>
+          _findVerse(data, link.ref.book, link.ref.chapter, link.ref.verse) !=
+          null,
+    )) {
+      items.add(
+        const TriviaItem(
+          id: 'seven_i_am_statements',
+          category: TriviaCategory.facts,
+          title: 'Seven "I Am" Statements',
+          answer: 'Gospel of John',
+          metric: '7 statements',
+          detail:
+              'John records seven metaphors where Jesus describes himself: bread, light, door, shepherd, resurrection, way, and vine.',
+          links: <TriviaLink>[
+            TriviaLink(label: 'John 6:35', ref: VerseReference('John', 6, 35)),
+            TriviaLink(label: 'John 8:12', ref: VerseReference('John', 8, 12)),
+            TriviaLink(label: 'John 10:9', ref: VerseReference('John', 10, 9)),
+            TriviaLink(
+              label: 'John 10:11',
+              ref: VerseReference('John', 10, 11),
+            ),
+            TriviaLink(
+              label: 'John 11:25',
+              ref: VerseReference('John', 11, 25),
+            ),
+            TriviaLink(label: 'John 14:6', ref: VerseReference('John', 14, 6)),
+            TriviaLink(label: 'John 15:1', ref: VerseReference('John', 15, 1)),
+          ],
+        ),
+      );
+    }
+
+    final john17 = data.chapterVerses('John', 17);
+    final john171 = _findVerse(data, 'John', 17, 1);
+    if (john17.isNotEmpty && john171 != null) {
+      items.add(
+        TriviaItem(
+          id: 'longest_prayer_of_jesus',
+          category: TriviaCategory.facts,
+          title: 'Longest Recorded Prayer of Jesus',
+          answer: 'John 17',
+          metric: '${john17.length} verses',
+          detail:
+              'Recorded just before Gethsemane, Jesus prays for himself, his disciples, and future believers.',
+          versePreview: john171.text.trim(),
+          primaryRef: const VerseReference('John', 17, 1),
         ),
       );
     }

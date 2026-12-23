@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,7 @@ import 'package:offline_bible/core/controllers/app_controller.dart';
 import 'package:offline_bible/core/services/storage_service.dart';
 import 'package:offline_bible/features/bible/services/verse_of_the_day_service.dart';
 import 'package:offline_bible/features/trivia/pages/trivia_page.dart';
+import 'package:offline_bible/features/trivia/services/bible_trivia_quiz_service.dart';
 import 'package:offline_bible/features/trivia/services/bible_trivia_service.dart';
 
 // Gene - Dec, 20, 2026: widget tests for TriviaPage filtering, actions, and narrow layouts
@@ -91,6 +93,30 @@ BibleTriviaSnapshot _sampleSnapshot() {
   );
 }
 
+// Gene - Dec, 23, 2026: small quiz fixture for widget tests
+List<TriviaQuizQuestion> _sampleQuizQuestions() {
+  return const <TriviaQuizQuestion>[
+    TriviaQuizQuestion(
+      id: 'q1',
+      question: 'Which city had walls that fell down after Joshua marched?',
+      options: <String>['Bethel', 'Jericho', 'Hebron', 'Shiloh'],
+      answerIndex: 1,
+      ref: VerseReference('Joshua', 6, 20),
+      refLabel: 'Joshua 6:20',
+      testament: 'old',
+    ),
+    TriviaQuizQuestion(
+      id: 'q2',
+      question: 'Where did Jesus perform his first recorded miracle?',
+      options: <String>['Cana', 'Nazareth', 'Bethany', 'Capernaum'],
+      answerIndex: 0,
+      ref: VerseReference('John', 2, 11),
+      refLabel: 'John 2:11',
+      testament: 'new',
+    ),
+  ];
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -103,7 +129,12 @@ void main() {
       Get.reset();
       tempDir = await Directory.systemTemp.createTemp('trivia_page_test_');
       Hive.init(tempDir.path);
-      settingsBox = await Hive.openBox(AppConstants.settingsBox);
+      // Gene - Dec, 23, 2026: use an in-memory settings box so Hive writes never stall in FakeAsync teardown
+      // settingsBox = await Hive.openBox(AppConstants.settingsBox);
+      settingsBox = await Hive.openBox(
+        AppConstants.settingsBox,
+        bytes: Uint8List(0),
+      );
       historyBox = await Hive.openBox(AppConstants.historyBox);
       StorageService.initForTesting(
         settingsBox: settingsBox,
@@ -165,6 +196,7 @@ void main() {
       expect(find.text('1,189'), findsOneWidget);
       expect(find.text('31,102'), findsOneWidget);
       expect(find.text('789,814'), findsOneWidget);
+      await scrollListTo(tester, find.text('Longest Verse'));
       expect(find.text('Longest Verse'), findsOneWidget);
 
       await tester.pumpWidget(
@@ -176,6 +208,19 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      // Gene - Dec, 23, 2026: scroll back to the top after checking the light-mode card
+      tester
+          .state<ScrollableState>(
+            find
+                .descendant(
+                  of: find.byType(ListView),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          )
+          .position
+          .jumpTo(0);
+      await tester.pumpAndSettle();
       expect(find.text('Bible Trivia'), findsOneWidget);
     });
 
@@ -244,9 +289,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final readButton = find.widgetWithText(TextButton, 'Read').first;
+      // Gene - Dec, 23, 2026: defer .first until after scrolling so lazy ListView builds the card
+      final readButton = find.widgetWithText(TextButton, 'Read');
       await scrollListTo(tester, readButton);
-      await tester.tap(readButton);
+      await tester.tap(readButton.first);
       await tester.pumpAndSettle();
       expect(
           openedRefs, <VerseReference>[const VerseReference('Esther', 8, 9)]);
@@ -290,6 +336,133 @@ void main() {
           tester, find.text('Almost Every Letter of the Alphabet'));
       expect(tester.takeException(), isNull);
       expect(find.text('Almost Every Letter of the Alphabet'), findsOneWidget);
+    });
+
+    // Gene - Dec, 23, 2026: test quiz entry CTA, answering, filtering, and narrow layout
+    testWidgets('opens quiz from Start Quiz button and tracks score and streak',
+        (WidgetTester tester) async {
+      final openedRefs = <VerseReference>[];
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          home: TriviaPage(
+            initialSnapshot: _sampleSnapshot(),
+            initialQuizQuestions: _sampleQuizQuestions(),
+            quizRandomSeed: 7,
+            onOpenReference: openedRefs.add,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await scrollListTo(tester, find.text('Start Quiz'));
+      await tester.tap(find.text('Start Quiz'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2 questions'), findsOneWidget);
+      expect(find.text('0 / 0'), findsOneWidget);
+
+      final isFirstOt = find.text('Jericho').evaluate().isNotEmpty;
+      final correctOpt = isFirstOt ? 'Jericho' : 'Cana';
+      final expectedRef = isFirstOt
+          ? const VerseReference('Joshua', 6, 20)
+          : const VerseReference('John', 2, 11);
+
+      await scrollListTo(tester, find.text(correctOpt));
+      await tester.tap(find.text(correctOpt));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 / 1'), findsOneWidget);
+      expect(find.text('1'), findsNWidgets(2));
+
+      await scrollListTo(tester, find.text('Read in Bible'));
+      await tester.tap(find.text('Read in Bible'));
+      await tester.pumpAndSettle();
+      expect(openedRefs, <VerseReference>[expectedRef]);
+
+      await scrollListTo(tester, find.text('Next Question'));
+      await tester.tap(find.text('Next Question'));
+      await tester.pumpAndSettle();
+
+      final secondWrongOpt = isFirstOt ? 'Nazareth' : 'Bethel';
+      await scrollListTo(tester, find.text(secondWrongOpt));
+      await tester.tap(find.text(secondWrongOpt));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(find.text('0'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+    });
+
+    testWidgets('filters quiz questions by Old and New Testament',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        GetMaterialApp(
+          home: TriviaPage(
+            initialSnapshot: _sampleSnapshot(),
+            initialQuizQuestions: _sampleQuizQuestions(),
+            quizRandomSeed: 3,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilterChip, 'Quiz'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 questions'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Old Testament'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 question'), findsOneWidget);
+      expect(find.text('Jericho'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'New Testament'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 question'), findsOneWidget);
+      expect(find.text('Cana'), findsOneWidget);
+    });
+
+    testWidgets('renders quiz mode without overflow at 320px and 1.6x scale',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 568),
+              textScaler: TextScaler.linear(1.6),
+            ),
+            child: TriviaPage(
+              initialSnapshot: _sampleSnapshot(),
+              initialQuizQuestions: _sampleQuizQuestions(),
+              quizRandomSeed: 7,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilterChip, 'Quiz'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      final answerLabel =
+          find.text('Jericho').evaluate().isNotEmpty ? 'Jericho' : 'Cana';
+      await scrollListTo(tester, find.text(answerLabel));
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text(answerLabel));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await scrollListTo(tester, find.text('Next Question'));
+      expect(tester.takeException(), isNull);
     });
   });
 }

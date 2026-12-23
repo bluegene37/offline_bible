@@ -149,8 +149,13 @@ void main() {
 
   group('HomeWidgetService.parseRouteArguments', () {
     // Gene - Dec, 8, 2026: verify native home screen widget stays disabled until ready
-    test('keeps home widget disabled for release', () async {
-      expect(HomeWidgetService.isEnabled, isFalse);
+    // test('keeps home widget disabled for release', () async {
+    //   expect(HomeWidgetService.isEnabled, isFalse);
+    //   expect(await HomeWidgetService.consumeInitialLaunchVerse(), isNull);
+    // });
+    // Gene - Dec, 23, 2026: verify home widget is enabled and fails safely in headless tests
+    test('keeps home widget enabled and safe without native channel', () async {
+      expect(HomeWidgetService.isEnabled, isTrue);
       expect(await HomeWidgetService.consumeInitialLaunchVerse(), isNull);
     });
 

@@ -174,3 +174,5 @@ Contributions are welcome! Please check out [CONTRIBUTING.md](CONTRIBUTING.md) f
 - **Code & Application**: Released under the [MIT License](LICENSE).
 - **Scripture Text**: Rights in the Authorized (King James) Version in the United Kingdom are vested in the Crown. Published by permission of the Crown's patentee, Cambridge University Press.
 - **Typography**: Bundled fonts are licensed under the [SIL Open Font License 1.1](assets/fonts/OFL.txt).
+<!-- Gene - Dec, 23, 2026: credit open-source quiz questions bundled in assets/bible_trivia.json -->
+- **Bible Trivia Quiz**: Adapted from [samuel-adekunle/bible-quiz](https://github.com/samuel-adekunle/bible-quiz) (MIT License, Copyright (c) 2026 Samuel Adekunle).
