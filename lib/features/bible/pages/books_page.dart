@@ -21,6 +21,8 @@ class _BooksPageState extends State<BooksPage> {
   List<BookTitle> _newTestamentBooks = [];
 
   String _searchQuery = '';
+  // Gene - Dec, 25, 2026: track book list load error so failure shows retry instead of spinning forever
+  String? _loadError;
 
   @override
   void initState() {
@@ -28,12 +30,33 @@ class _BooksPageState extends State<BooksPage> {
     _loadBooks();
   }
 
-  void _loadBooks() async {
-    final allBooks = await BibleService().getBookTitles('all');
-    setState(() {
-      _oldTestamentBooks = allBooks.where((b) => b.testament == 'old').toList();
-      _newTestamentBooks = allBooks.where((b) => b.testament == 'new').toList();
-    });
+  // Gene - Dec, 25, 2026: guard setState with mounted and catch load failures in _loadBooks
+  // void _loadBooks() async {
+  //   final allBooks = await BibleService().getBookTitles('all');
+  //   setState(() {
+  //     _oldTestamentBooks = allBooks.where((b) => b.testament == 'old').toList();
+  //     _newTestamentBooks = allBooks.where((b) => b.testament == 'new').toList();
+  //   });
+  // }
+  Future<void> _loadBooks() async {
+    if (_loadError != null && mounted) {
+      setState(() => _loadError = null);
+    }
+    try {
+      final allBooks = await BibleService().getBookTitles('all');
+      if (!mounted) return;
+      setState(() {
+        _oldTestamentBooks =
+            allBooks.where((b) => b.testament == 'old').toList();
+        _newTestamentBooks =
+            allBooks.where((b) => b.testament == 'new').toList();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Could not load Bible books.';
+      });
+    }
   }
 
   @override
@@ -41,78 +64,97 @@ class _BooksPageState extends State<BooksPage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: _oldTestamentBooks.isEmpty && _newTestamentBooks.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                const ContinueReadingCard(),
-                const SizedBox(height: 8),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: 'Search books...',
-                      prefixIcon: const Icon(Icons.search),
-                      filled: true,
-                      fillColor: isDark ? Colors.grey[800] : Colors.grey[200],
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                      contentPadding: EdgeInsets.zero,
+      body: _loadError != null
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_loadError!, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _loadBooks,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
                     ),
-                    onChanged: (value) =>
-                        setState(() => _searchQuery = value.toLowerCase()),
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Old Testament',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).primaryColor,
-                            letterSpacing: 0.5,
+              ),
+            )
+          : _oldTestamentBooks.isEmpty && _newTestamentBooks.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : Column(
+                  children: [
+                    const ContinueReadingCard(),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      child: TextField(
+                        decoration: InputDecoration(
+                          hintText: 'Search books...',
+                          prefixIcon: const Icon(Icons.search),
+                          filled: true,
+                          fillColor:
+                              isDark ? Colors.grey[800] : Colors.grey[200],
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: BorderSide.none,
                           ),
+                          contentPadding: EdgeInsets.zero,
                         ),
+                        onChanged: (value) =>
+                            setState(() => _searchQuery = value.toLowerCase()),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Text(
-                          'New Testament',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).primaryColor,
-                            letterSpacing: 0.5,
+                    ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Old Testament',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).primaryColor,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
                           ),
-                        ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Text(
+                              'New Testament',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Theme.of(context).primaryColor,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Divider(height: 1),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _buildBookColumn(_oldTestamentBooks, true),
+                          ),
+                          const VerticalDivider(width: 1),
+                          Expanded(
+                            child: _buildBookColumn(_newTestamentBooks, false),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                const Divider(height: 1),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _buildBookColumn(_oldTestamentBooks, true),
-                      ),
-                      const VerticalDivider(width: 1),
-                      Expanded(
-                        child: _buildBookColumn(_newTestamentBooks, false),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
     );
   }
 

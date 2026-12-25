@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:isolate';
+// Gene - Dec, 25, 2026: use Flutter compute instead of dart:isolate so Web builds parse KJV without throwing
+// import 'dart:isolate';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../core/controllers/app_controller.dart';
@@ -63,8 +65,10 @@ class BibleService {
       }
 
       // Parse and index off the UI thread; the KJV JSON alone is ~6.5MB.
-      _data = await Isolate.run(
-          () => BibleData.fromFlatJson(json.decode(rawJson) as List<dynamic>));
+      // Gene - Dec, 25, 2026: use compute so native uses an isolate and Web parses inline without crashing
+      // _data = await Isolate.run(
+      //     () => BibleData.fromFlatJson(json.decode(rawJson) as List<dynamic>));
+      _data = await compute(_parseBibleJson, rawJson);
       _loadedVersion = abbrev;
 
       if (_bookTitles.isEmpty) {
@@ -187,5 +191,9 @@ class BibleService {
       throw Exception('Bible data not loaded');
     }
     return data;
+  }
+
+  static BibleData _parseBibleJson(String rawJson) {
+    return BibleData.fromFlatJson(json.decode(rawJson) as List<dynamic>);
   }
 }

@@ -437,19 +437,30 @@ class _TriviaPageState extends State<TriviaPage> {
           backgroundColor: Colors.transparent,
           selectedColor: accentColor.withValues(alpha: 0.2),
           checkmarkColor: accentColor,
+          // Gene - Dec, 25, 2026: use black87 instead of black54 on unselected light chips for WCAG AA contrast
+          // labelStyle: TextStyle(
+          //   color: isSelected
+          //       ? accentColor
+          //       : (isDark ? Colors.white70 : Colors.black54),
+          //   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          // ),
           labelStyle: TextStyle(
             color: isSelected
                 ? accentColor
-                : (isDark ? Colors.white70 : Colors.black54),
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                : (isDark ? Colors.white : Colors.black),
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
           ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: BorderSide(
-              color: isSelected
-                  ? accentColor
-                  : (isDark ? Colors.white24 : Colors.black26),
-            ),
+          ),
+          side: BorderSide(
+            // Gene - Dec, 25, 2026: pass side directly on FilterChip with WCAG-compliant border contrast
+            // color: isSelected
+            //     ? accentColor
+            //     : (isDark ? Colors.white24 : Colors.black26),
+            color: isSelected
+                ? accentColor
+                : (isDark ? Colors.white38 : Colors.grey.shade700),
           ),
         );
       }).toList(growable: false),
@@ -714,17 +725,29 @@ class _TriviaPageState extends State<TriviaPage> {
                 if (selected) _selectQuizFilter(filter);
               },
               selectedColor: accentColor.withValues(alpha: 0.2),
+              // Gene - Dec, 25, 2026: use black87 instead of black54 on unselected light quiz filter chips
+              // labelStyle: TextStyle(
+              //   color: _quizFilter == filter
+              //       ? accentColor
+              //       : (isDark ? Colors.white70 : Colors.black54),
+              //   fontWeight:
+              //       _quizFilter == filter ? FontWeight.bold : FontWeight.normal,
+              // ),
               labelStyle: TextStyle(
                 color: _quizFilter == filter
                     ? accentColor
-                    : (isDark ? Colors.white70 : Colors.black54),
+                    : (isDark ? Colors.white70 : Colors.black87),
                 fontWeight:
                     _quizFilter == filter ? FontWeight.bold : FontWeight.normal,
               ),
               side: BorderSide(
+                // Gene - Dec, 25, 2026: raise unselected quiz filter chip border contrast
+                // color: _quizFilter == filter
+                //     ? accentColor
+                //     : (isDark ? Colors.white24 : Colors.black26),
                 color: _quizFilter == filter
                     ? accentColor
-                    : (isDark ? Colors.white24 : Colors.black26),
+                    : (isDark ? Colors.white38 : Colors.grey.shade700),
               ),
             ),
           Container(
@@ -781,7 +804,10 @@ class _TriviaPageState extends State<TriviaPage> {
     final selectedIndex = _selectedOptionIndex;
     final hasAnswered = selectedIndex != null;
     final versePreview = hasAnswered ? _lookupVersePreview(question.ref) : null;
-    final correctColor = isDark ? Colors.green.shade300 : Colors.green.shade700;
+    // Gene - Dec, 25, 2026: darken light-mode green feedback color to meet WCAG AA 4.5:1 contrast on white and tinted backgrounds
+    // final correctColor = isDark ? Colors.green.shade300 : Colors.green.shade700;
+    final correctColor =
+        isDark ? Colors.green.shade300 : const Color(0xFF1B5E20);
     final wrongColor = isDark ? Colors.red.shade300 : Colors.red.shade700;
 
     widgets.add(
@@ -898,50 +924,54 @@ class _TriviaPageState extends State<TriviaPage> {
                 ),
               if (hasAnswered) ...[
                 const SizedBox(height: 10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: (selectedIndex == question.answerIndex
-                            ? correctColor
-                            : wrongColor)
-                        .withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
+                // Gene - Dec, 25, 2026: mark quiz answer feedback banner as a live region for screen readers
+                Semantics(
+                  liveRegion: true,
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
                       color: (selectedIndex == question.answerIndex
                               ? correctColor
                               : wrongColor)
-                          .withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        selectedIndex == question.answerIndex
-                            ? 'Correct - ${question.refLabel}'
-                            : 'Answer: ${question.correctAnswer} (${question.refLabel})',
-                        style: TextStyle(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.bold,
-                          color: selectedIndex == question.answerIndex
-                              ? correctColor
-                              : wrongColor,
-                        ),
+                          .withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: (selectedIndex == question.answerIndex
+                                ? correctColor
+                                : wrongColor)
+                            .withValues(alpha: 0.35),
                       ),
-                      if (versePreview != null) ...[
-                        const SizedBox(height: 6),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          versePreview,
+                          selectedIndex == question.answerIndex
+                              ? 'Correct - ${question.refLabel}'
+                              : 'Answer: ${question.correctAnswer} (${question.refLabel})',
                           style: TextStyle(
-                            fontFamily: fontFamily,
-                            fontSize: 14,
-                            fontStyle: FontStyle.italic,
-                            height: 1.4,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.bold,
+                            color: selectedIndex == question.answerIndex
+                                ? correctColor
+                                : wrongColor,
                           ),
                         ),
+                        if (versePreview != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            versePreview,
+                            style: TextStyle(
+                              fontFamily: fontFamily,
+                              fontSize: 14,
+                              fontStyle: FontStyle.italic,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1110,57 +1140,69 @@ class _TriviaPageState extends State<TriviaPage> {
       trailingColor = wrongColor;
     }
 
+    // Gene - Dec, 25, 2026: expose quiz choice role and selected/result state for screen readers
+    final stateHint = !hasAnswered
+        ? ''
+        : (isCorrectOption
+            ? ', correct answer'
+            : (isChosenWrong ? ', incorrect selection' : ''));
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Material(
-        color: tileBackground,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: BorderSide(
-            color: tileBorder,
-            width: hasAnswered && (isCorrectOption || isChosenWrong) ? 1.5 : 1,
+      child: Semantics(
+        button: true,
+        selected: selectedIndex == index,
+        label: 'Option $label: $text$stateHint',
+        child: Material(
+          color: tileBackground,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: tileBorder,
+              width:
+                  hasAnswered && (isCorrectOption || isChosenWrong) ? 1.5 : 1,
+            ),
           ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: hasAnswered ? null : onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: badgeColor.withValues(alpha: 0.14),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.bold,
-                      color: badgeColor,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: hasAnswered ? null : onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: badgeColor.withValues(alpha: 0.14),
+                      shape: BoxShape.circle,
                     ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 2),
                     child: Text(
-                      text,
-                      style: const TextStyle(fontSize: 14.5, height: 1.3),
+                      label,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                        color: badgeColor,
+                      ),
                     ),
                   ),
-                ),
-                if (trailingIcon != null) ...[
-                  const SizedBox(width: 8),
-                  Icon(trailingIcon, size: 20, color: trailingColor),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        text,
+                        style: const TextStyle(fontSize: 14.5, height: 1.3),
+                      ),
+                    ),
+                  ),
+                  if (trailingIcon != null) ...[
+                    const SizedBox(width: 8),
+                    Icon(trailingIcon, size: 20, color: trailingColor),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

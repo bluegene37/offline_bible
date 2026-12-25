@@ -83,8 +83,24 @@ class BookmarksList extends StatelessWidget {
                             ),
                           ),
                         ),
+                        // Gene - Dec, 25, 2026: add delete tooltip and keep standard 48dp IconButton hit target
+                        // IconButton(
+                        //   icon: const Icon(Icons.delete_outline, size: 20),
+                        //   onPressed: () {
+                        //     UiUtils.showConfirmationDialog(
+                        //       title: 'Delete Bookmark',
+                        //       content:
+                        //           'Are you sure you want to delete this bookmark?',
+                        //       onConfirm: () =>
+                        //           notesController.deleteBookmark(key),
+                        //     );
+                        //   },
+                        //   constraints: const BoxConstraints(),
+                        //   padding: EdgeInsets.zero,
+                        // ),
                         IconButton(
                           icon: const Icon(Icons.delete_outline, size: 20),
+                          tooltip: 'Delete bookmark',
                           onPressed: () {
                             UiUtils.showConfirmationDialog(
                               title: 'Delete Bookmark',
@@ -94,8 +110,6 @@ class BookmarksList extends StatelessWidget {
                                   notesController.deleteBookmark(key),
                             );
                           },
-                          constraints: const BoxConstraints(),
-                          padding: EdgeInsets.zero,
                         ),
                       ],
                     ),

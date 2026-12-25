@@ -1,12 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:isolate';
+// Gene - Dec, 25, 2026: use Flutter compute instead of dart:isolate for Web compatibility
+// import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 // Gene - Nov, 27, 2026: Import kIsWeb and MethodChannel/MissingPluginException for iOS iCloud backup exclusion
 // import 'package:flutter/services.dart' show rootBundle;
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:flutter/services.dart'
     show MethodChannel, MissingPluginException, rootBundle;
 import 'package:http/http.dart' as http;
@@ -174,6 +175,8 @@ class VersionService {
 
   static Future<bool> isAvailable(String abbrev) async {
     if (byAbbrev(abbrev).bundled) return true;
+    // Gene - Dec, 25, 2026: skip local file lookup on Web where only bundled KJV is stored
+    if (kIsWeb) return false;
     return (await versionFile(abbrev)).exists();
   }
 
@@ -185,6 +188,8 @@ class VersionService {
   }
 
   static Future<List<String>> downloadedAbbrevs() async {
+    // Gene - Dec, 25, 2026: return empty list on Web instead of calling dart:io Directory APIs
+    if (kIsWeb) return const <String>[];
     final dir = await _biblesDir();
     final files = await dir.list().toList();
     return files
@@ -222,6 +227,10 @@ class VersionService {
     String abbrev, {
     void Function(double progress)? onProgress,
   }) async {
+    // Gene - Dec, 25, 2026: reject local file downloads on Web cleanly
+    if (kIsWeb) {
+      throw UnsupportedError('Offline downloads are not supported on web.');
+    }
     final expectedSha1 = await _publishedChecksum(abbrev);
 
     final client = http.Client();
@@ -237,7 +246,10 @@ class VersionService {
 
       final total = response.contentLength ?? 0;
       final builder = BytesBuilder(copy: false);
-      await for (final chunk in response.stream) {
+      // Gene - Dec, 25, 2026: time out stalled download streams instead of hanging indefinitely
+      // await for (final chunk in response.stream) {
+      await for (final chunk
+          in response.stream.timeout(const Duration(seconds: 45))) {
         builder.add(chunk);
         onProgress?.call(total > 0 ? builder.length / total : -1);
       }
@@ -254,8 +266,10 @@ class VersionService {
       }
     }
 
-    final normalized =
-        await Isolate.run(() => normalizeGetBibleJson(utf8.decode(bytes)));
+    // Gene - Dec, 25, 2026: parse via compute instead of Isolate.run
+    // final normalized =
+    //     await Isolate.run(() => normalizeGetBibleJson(utf8.decode(bytes)));
+    final normalized = await compute(normalizeGetBibleJson, utf8.decode(bytes));
 
     // Reject a translation the app cannot actually display. Book lookup is by
     // name, so a text using different names (a non-English edition, or a
@@ -315,12 +329,16 @@ class VersionService {
   }
 
   static Future<int> sizeOnDisk(String abbrev) async {
+    // Gene - Dec, 25, 2026: skip disk size lookup on Web
+    if (kIsWeb) return 0;
     final file = await versionFile(abbrev);
     if (!await file.exists()) return 0;
     return file.length();
   }
 
   static Future<void> delete(String abbrev) async {
+    // Gene - Dec, 25, 2026: skip local file delete on Web
+    if (kIsWeb) return;
     final file = await versionFile(abbrev);
     if (await file.exists()) {
       await file.delete();

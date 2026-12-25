@@ -57,6 +57,11 @@ class BibleSearchController extends GetxController {
     textController.clear();
     hideHistory.value = false;
 
+    // Gene - Dec, 25, 2026: cancel any in-flight search so stale results do not overwrite the cleared state
+    if (Get.isRegistered<BibleController>()) {
+      Get.find<BibleController>().cancelSearch();
+    }
+
     final appController = Get.find<AppController>();
     appController.barTitle.value = "Search";
 
@@ -110,13 +115,23 @@ class BibleSearchController extends GetxController {
     _saveToHistory(query);
   }
 
-  void deleteHistoryItem(String key) {
-    StorageService.historyBox.delete(key);
+  // Gene - Dec, 25, 2026: await Hive delete and clear calls before reloading searchHistory so the UI updates immediately
+  // void deleteHistoryItem(String key) {
+  //   StorageService.historyBox.delete(key);
+  //   _loadSearchHistory();
+  // }
+  //
+  // void clearAllHistory() {
+  //   StorageService.historyBox.clear();
+  //   _loadSearchHistory();
+  // }
+  Future<void> deleteHistoryItem(String key) async {
+    await StorageService.historyBox.delete(key);
     _loadSearchHistory();
   }
 
-  void clearAllHistory() {
-    StorageService.historyBox.clear();
+  Future<void> clearAllHistory() async {
+    await StorageService.historyBox.clear();
     _loadSearchHistory();
   }
 

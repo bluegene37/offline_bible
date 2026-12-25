@@ -70,8 +70,27 @@ class _OutlineSearchBarState extends State<OutlineSearchBar> {
           hintText: widget.hintText,
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 0),
+          // Gene - Dec, 25, 2026: add tooltips to search and clear buttons for screen readers
+          // prefixIcon: IconButton(
+          //   icon: Icon(Icons.search, color: widget.searchButtonIconColor),
+          //   onPressed: () {
+          //     if (widget.onSearchButtonPressed != null) {
+          //       widget.onSearchButtonPressed!(_controller.text);
+          //     }
+          //   },
+          // ),
+          // suffixIcon: IconButton(
+          //   icon: Icon(Icons.clear, color: widget.clearButtonColor),
+          //   onPressed: () {
+          //     _controller.clear();
+          //     if (widget.onClearButtonPressed != null) {
+          //       widget.onClearButtonPressed!('');
+          //     }
+          //   },
+          // ),
           prefixIcon: IconButton(
             icon: Icon(Icons.search, color: widget.searchButtonIconColor),
+            tooltip: 'Search',
             onPressed: () {
               if (widget.onSearchButtonPressed != null) {
                 widget.onSearchButtonPressed!(_controller.text);
@@ -80,6 +99,7 @@ class _OutlineSearchBarState extends State<OutlineSearchBar> {
           ),
           suffixIcon: IconButton(
             icon: Icon(Icons.clear, color: widget.clearButtonColor),
+            tooltip: 'Clear search',
             onPressed: () {
               _controller.clear();
               if (widget.onClearButtonPressed != null) {

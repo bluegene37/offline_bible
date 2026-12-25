@@ -4,6 +4,8 @@ import '../../../core/controllers/app_controller.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_utils.dart' as du;
+// Gene - Dec, 25, 2026: format highlight verse keys cleanly instead of showing raw colons
+import '../../../core/utils/text_utils.dart';
 import '../../../core/utils/ui_utils.dart';
 import '../../bible/controllers/bible_controller.dart';
 import '../controllers/notes_controller.dart';
@@ -74,6 +76,9 @@ class HighlightsList extends StatelessWidget {
             ? AppColors.highlightColors[colorIndex]
             : AppColors.highlightColors[0];
 
+    final formattedRef = TextUtils.formatVerseKeysCompact([highlightKey]);
+    final displayRef = formattedRef.isNotEmpty ? formattedRef : highlightKey;
+
     return GetBuilder<AppController>(
       builder: (controller) {
         return Card(
@@ -84,10 +89,18 @@ class HighlightsList extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: ' $highlightKey - '
-                        '${NotesController.versionOfNote(highlight, appController.bibleVersion.value)} ',
+                    // Gene - Dec, 25, 2026: display formatted reference and higher-contrast black87 metadata on pastel cards
+                    // text: ' $highlightKey - '
+                    //     '${NotesController.versionOfNote(highlight, appController.bibleVersion.value)} ',
+                    // style: const TextStyle(
+                    //   color: Colors.black54,
+                    //   fontSize: 13,
+                    //   fontStyle: FontStyle.italic,
+                    // ),
+                    text: '$displayRef - '
+                        '${NotesController.versionOfNote(highlight, appController.bibleVersion.value)}',
                     style: const TextStyle(
-                      color: Colors.black54,
+                      color: Colors.black87,
                       fontSize: 13,
                       fontStyle: FontStyle.italic,
                     ),
@@ -104,7 +117,7 @@ class HighlightsList extends StatelessWidget {
                     text: du.DateUtils.formatForDisplay(
                         highlight['datetime']?.toString()),
                     style: const TextStyle(
-                      color: Colors.black54,
+                      color: Colors.black87,
                       fontSize: 13,
                       fontStyle: FontStyle.italic,
                     ),

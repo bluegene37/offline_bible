@@ -39,7 +39,10 @@ class _ChapterPageState extends State<ChapterPage> {
         final bibleController = Get.find<BibleController>();
         final bookName = appController.bookSelected.value;
 
-        if (bibleController.isLoading.value &&
+        // Gene - Dec, 25, 2026: check isLoadingChapters instead of shared isLoading flag
+        // if (bibleController.isLoading.value &&
+        //     bibleController.chapterList.isEmpty) {
+        if (bibleController.isLoadingChapters.value &&
             bibleController.chapterList.isEmpty) {
           return const Center(child: CircularProgressIndicator());
         }

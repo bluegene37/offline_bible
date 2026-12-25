@@ -114,7 +114,9 @@ enum VerseWidgetStore {
 
   private static let dateKeyFormatter: DateFormatter = {
     let formatter = DateFormatter()
-    formatter.calendar = Calendar.current
+    // Gene - Dec, 25, 2026: force Gregorian calendar so yyyy-MM-dd keys match Dart on Buddhist/Japanese/Islamic iOS calendars
+    // formatter.calendar = Calendar.current
+    formatter.calendar = Calendar(identifier: .gregorian)
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.dateFormat = "yyyy-MM-dd"
     return formatter

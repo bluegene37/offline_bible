@@ -54,8 +54,14 @@ class QuickDisplaySheet extends StatelessWidget {
                           ),
                     ),
                     const Spacer(),
+                    // Gene - Dec, 25, 2026: add Close tooltip on display sheet close button
+                    // IconButton(
+                    //   icon: const Icon(Icons.close),
+                    //   onPressed: () => Navigator.pop(context),
+                    // ),
                     IconButton(
                       icon: const Icon(Icons.close),
+                      tooltip: 'Close',
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
@@ -90,18 +96,22 @@ class QuickDisplaySheet extends StatelessWidget {
                   children: [
                     const Icon(Icons.text_decrease, size: 20),
                     Expanded(
-                      child: Obx(() => Slider(
-                            value: appController.fontSize.value,
-                            min: AppConstants.minFontSize,
-                            max: AppConstants.maxFontSize,
-                            divisions: ((AppConstants.maxFontSize -
-                                        AppConstants.minFontSize) /
-                                    2)
-                                .round(),
-                            label: '${appController.fontSize.value.round()}',
-                            onChanged: (value) =>
-                                appController.updateFontSize(value),
-                          )),
+                      // Gene - Dec, 25, 2026: add Semantics labels to Font Size and Line Spacing sliders
+                      child: Semantics(
+                        label: 'Font size',
+                        child: Obx(() => Slider(
+                              value: appController.fontSize.value,
+                              min: AppConstants.minFontSize,
+                              max: AppConstants.maxFontSize,
+                              divisions: ((AppConstants.maxFontSize -
+                                          AppConstants.minFontSize) /
+                                      2)
+                                  .round(),
+                              label: '${appController.fontSize.value.round()}',
+                              onChanged: (value) =>
+                                  appController.updateFontSize(value),
+                            )),
+                      ),
                     ),
                     const Icon(Icons.text_increase, size: 28),
                   ],
@@ -112,16 +122,19 @@ class QuickDisplaySheet extends StatelessWidget {
                   children: [
                     const Icon(Icons.format_line_spacing, size: 20),
                     Expanded(
-                      child: Obx(() => Slider(
-                            value: appController.lineHeight.value,
-                            min: AppConstants.minLineHeight,
-                            max: AppConstants.maxLineHeight,
-                            divisions: 10,
-                            label: appController.lineHeight.value
-                                .toStringAsFixed(1),
-                            onChanged: (value) =>
-                                appController.updateLineHeight(value),
-                          )),
+                      child: Semantics(
+                        label: 'Line spacing',
+                        child: Obx(() => Slider(
+                              value: appController.lineHeight.value,
+                              min: AppConstants.minLineHeight,
+                              max: AppConstants.maxLineHeight,
+                              divisions: 10,
+                              label: appController.lineHeight.value
+                                  .toStringAsFixed(1),
+                              onChanged: (value) =>
+                                  appController.updateLineHeight(value),
+                            )),
+                      ),
                     ),
                   ],
                 ),

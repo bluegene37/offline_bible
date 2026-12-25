@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/controllers/app_controller.dart';
@@ -117,22 +118,46 @@ class _VersionManagerSheetState extends State<VersionManagerSheet> {
           version.bundled || _downloaded.contains(version.abbrev);
       final isDownloading = _downloading.contains(version.abbrev);
 
-      return ListTile(
-        leading: Icon(
-          isActive ? Icons.radio_button_checked : Icons.radio_button_off,
-          color: isActive ? _appController.activeThemeColor : null,
+      // Gene - Dec, 25, 2026: expose selected state for screen readers and disable unsupported Web downloads
+      // return ListTile(
+      //   leading: Icon(
+      //     isActive ? Icons.radio_button_checked : Icons.radio_button_off,
+      //     color: isActive ? _appController.activeThemeColor : null,
+      //   ),
+      //   title: Text(version.name),
+      //   subtitle: Text(
+      //     _subtitleFor(version, isAvailable, isDownloading),
+      //     style: const TextStyle(fontSize: 12),
+      //   ),
+      //   trailing: _buildTrailing(version, isAvailable, isDownloading, isActive),
+      //   onTap: isDownloading
+      //       ? null
+      //       : () => isAvailable
+      //           ? _selectVersion(version.abbrev)
+      //           : _downloadVersion(version.abbrev),
+      // );
+      final canDownloadOnPlatform = !kIsWeb;
+      return Semantics(
+        selected: isActive,
+        inMutuallyExclusiveGroup: true,
+        child: ListTile(
+          leading: Icon(
+            isActive ? Icons.radio_button_checked : Icons.radio_button_off,
+            color: isActive ? _appController.activeThemeColor : null,
+          ),
+          title: Text(version.name),
+          subtitle: Text(
+            _subtitleFor(version, isAvailable, isDownloading),
+            style: const TextStyle(fontSize: 12),
+          ),
+          trailing:
+              _buildTrailing(version, isAvailable, isDownloading, isActive),
+          onTap: isDownloading || (!isAvailable && !canDownloadOnPlatform)
+              ? null
+              : () => isAvailable
+                  ? _selectVersion(version.abbrev)
+                  : _downloadVersion(version.abbrev),
         ),
-        title: Text(version.name),
-        subtitle: Text(
-          _subtitleFor(version, isAvailable, isDownloading),
-          style: const TextStyle(fontSize: 12),
-        ),
-        trailing: _buildTrailing(version, isAvailable, isDownloading, isActive),
-        onTap: isDownloading
-            ? null
-            : () => isAvailable
-                ? _selectVersion(version.abbrev)
-                : _downloadVersion(version.abbrev),
       );
     });
   }
@@ -151,6 +176,8 @@ class _VersionManagerSheetState extends State<VersionManagerSheet> {
       final size = _formatSize(_sizes[version.abbrev] ?? 0);
       return size.isEmpty ? '$code • Downloaded' : '$code • Downloaded ($size)';
     }
+    // Gene - Dec, 25, 2026: explain that extra downloads are mobile/desktop only on Web
+    if (kIsWeb) return '$code • Available on mobile and desktop apps';
     return '$code • Tap to download (about 9 MB)';
   }
 
@@ -170,6 +197,7 @@ class _VersionManagerSheetState extends State<VersionManagerSheet> {
       );
     }
     if (!isAvailable) {
+      if (kIsWeb) return null;
       return Icon(Icons.download_rounded,
           color: _appController.activeThemeColor);
     }

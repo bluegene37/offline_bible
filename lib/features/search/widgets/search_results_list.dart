@@ -18,7 +18,9 @@ class SearchResultsList extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<BibleController>(
       builder: (controller) {
-        if (controller.isLoading.value) {
+        // Gene - Dec, 25, 2026: read dedicated isSearching flag instead of shared chapter loading flag
+        // if (controller.isLoading.value) {
+        if (controller.isSearching.value) {
           return const Center(child: CircularProgressIndicator());
         }
 

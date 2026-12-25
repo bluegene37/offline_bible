@@ -44,64 +44,178 @@ class HomePage extends StatelessWidget {
   PreferredSizeWidget _buildAppBar(
       AppController controller, BuildContext context, int currentIndex) {
     if (currentIndex == AppConstants.biblePageIndex) {
+      // Gene - Dec, 25, 2026: make reader AppBar pills flexible with 48dp touch height, short BBE label, and icon tooltips
+      // return AppBar(
+      //   centerTitle: true,
+      //   title: Row(
+      //     mainAxisSize: MainAxisSize.min,
+      //     children: [
+      //       InkWell(
+      //         onTap: () {
+      //           QuickPickerSheet.show(context);
+      //         },
+      //         borderRadius: BorderRadius.circular(20),
+      //         child: Container(
+      //           padding:
+      //               const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      //           decoration: BoxDecoration(
+      //             color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+      //             borderRadius: BorderRadius.circular(20),
+      //           ),
+      //           child: Row(
+      //             mainAxisSize: MainAxisSize.min,
+      //             children: [
+      //               Obx(() => Text(
+      //                     '${controller.bookSelected.value} ${controller.selectedChapter.value}',
+      //                     style: const TextStyle(
+      //                         fontSize: 16, fontWeight: FontWeight.w600),
+      //                   )),
+      //               const SizedBox(width: 4),
+      //               const Icon(Icons.keyboard_arrow_down, size: 18),
+      //             ],
+      //           ),
+      //         ),
+      //       ),
+      //       const SizedBox(width: 8),
+      //       InkWell(
+      //         onTap: () {
+      //           Get.bottomSheet(
+      //             const VersionManagerSheet(),
+      //             isScrollControlled: true,
+      //           );
+      //         },
+      //         borderRadius: BorderRadius.circular(20),
+      //         child: Container(
+      //           padding:
+      //               const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      //           decoration: BoxDecoration(
+      //             color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+      //             borderRadius: BorderRadius.circular(20),
+      //           ),
+      //           child: Row(
+      //             mainAxisSize: MainAxisSize.min,
+      //             children: [
+      //               Obx(() => Text(
+      //                     controller.bibleVersion.value.toUpperCase(),
+      //                     style: const TextStyle(
+      //                         fontSize: 14, fontWeight: FontWeight.w600),
+      //                   )),
+      //               const SizedBox(width: 4),
+      //               const Icon(Icons.keyboard_arrow_down, size: 18),
+      //             ],
+      //           ),
+      //         ),
+      //       ),
+      //     ],
+      //   ),
+      //   actions: [
+      //     IconButton(
+      //       icon: const Icon(Icons.text_format),
+      //       onPressed: () {
+      //         QuickDisplaySheet.show(context);
+      //       },
+      //     ),
+      //     IconButton(
+      //       icon: const Icon(Icons.search),
+      //       onPressed: () {
+      //         controller.navigateToPage(AppConstants.searchPageIndex);
+      //       },
+      //     ),
+      //   ],
+      // );
       return AppBar(
         centerTitle: true,
+        titleSpacing: 8,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            InkWell(
-              onTap: () {
-                QuickPickerSheet.show(context);
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Obx(() => Text(
-                          '${controller.bookSelected.value} ${controller.selectedChapter.value}',
-                          style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w600),
-                        )),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.keyboard_arrow_down, size: 18),
-                  ],
+            Flexible(
+              child: Semantics(
+                button: true,
+                label: 'Select chapter',
+                child: InkWell(
+                  onTap: () {
+                    QuickPickerSheet.show(context);
+                  },
+                  borderRadius: BorderRadius.circular(24),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context)
+                              .primaryColor
+                              .withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Obx(() => Text(
+                                    '${controller.bookSelected.value} ${controller.selectedChapter.value}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600),
+                                  )),
+                            ),
+                            const SizedBox(width: 2),
+                            const Icon(Icons.keyboard_arrow_down, size: 18),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            InkWell(
-              onTap: () {
-                Get.bottomSheet(
-                  const VersionManagerSheet(),
-                  isScrollControlled: true,
-                );
-              },
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Obx(() => Text(
-                          controller.bibleVersion.value.toUpperCase(),
-                          style: const TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w600),
-                        )),
-                    const SizedBox(width: 4),
-                    const Icon(Icons.keyboard_arrow_down, size: 18),
-                  ],
+            const SizedBox(width: 6),
+            Semantics(
+              button: true,
+              label: 'Select Bible version',
+              child: InkWell(
+                onTap: () {
+                  Get.bottomSheet(
+                    const VersionManagerSheet(),
+                    isScrollControlled: true,
+                  );
+                },
+                borderRadius: BorderRadius.circular(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Center(
+                    widthFactor: 1,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .primaryColor
+                            .withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Obx(() => Text(
+                                _shortVersionBadge(
+                                    controller.bibleVersion.value),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 13, fontWeight: FontWeight.w600),
+                              )),
+                          const SizedBox(width: 2),
+                          const Icon(Icons.keyboard_arrow_down, size: 18),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -110,12 +224,14 @@ class HomePage extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.text_format),
+            tooltip: 'Display settings',
             onPressed: () {
               QuickDisplaySheet.show(context);
             },
           ),
           IconButton(
             icon: const Icon(Icons.search),
+            tooltip: 'Search Bible',
             onPressed: () {
               controller.navigateToPage(AppConstants.searchPageIndex);
             },
@@ -198,5 +314,12 @@ class HomePage extends StatelessWidget {
     return controller.globalIndex.value == AppConstants.biblePageIndex &&
         !controller.hideFloatingBtn.value &&
         controller.textUnderline.isEmpty;
+  }
+
+  // Gene - Dec, 25, 2026: shorten long version slugs like basicenglish so the reader AppBar badge fits on narrow phones
+  static String _shortVersionBadge(String abbrev) {
+    final normalized = abbrev.trim().toLowerCase();
+    if (normalized == 'basicenglish') return 'BBE';
+    return normalized.toUpperCase();
   }
 }

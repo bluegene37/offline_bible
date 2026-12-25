@@ -26,6 +26,12 @@ class BibleController extends GetxController {
   final RxList<Book> chapterList = <Book>[].obs;
   final RxDouble bottomPadding = 0.0.obs;
   final RxBool isLoading = false.obs;
+  // Gene - Dec, 25, 2026: separate chapter list and search loading flags, and sequence searches to ignore stale results
+  final RxBool isLoadingChapters = false.obs;
+  final RxBool isSearching = false.obs;
+  int _chapterLoadSeq = 0;
+  int _searchRequestSeq = 0;
+  String? _inFlightChapterKey;
 
   // TTS Audio State
   final RxBool isAudioPlaying = false.obs;
@@ -159,7 +165,22 @@ class BibleController extends GetxController {
         currentVerses.first.chapter == chapter;
   }
 
+  // Gene - Dec, 25, 2026: expose in-flight check and safe pending scroll consumer for BiblePage
+  bool isLoadingChapterKey(String book, int chapter) =>
+      _inFlightChapterKey == '$book:$chapter';
+
+  void consumePendingScroll() {
+    final targetIndex = pendingScrollVerseIndex;
+    if (targetIndex == null) return;
+    pendingScrollVerseIndex = null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      jumpToVerse(targetIndex);
+    });
+  }
+
   Future<void> loadChapter(String book, int chapter) async {
+    final loadSeq = ++_chapterLoadSeq;
+    _inFlightChapterKey = '$book:$chapter';
     stopAudio();
     // Wait for the Bible data to finish loading; getVerses retries and
     // reports the error if initialization failed.
@@ -170,45 +191,71 @@ class BibleController extends GetxController {
       isLoading.value = true;
       _resetScrollControllers();
       final verses = await _bibleService.getVerses(book, chapter);
+      if (loadSeq != _chapterLoadSeq) return;
       currentVerses.value = verses;
       appController.updateBookSelection(book, chapter);
       _publishChapterToAudio();
     } catch (e) {
-      Get.snackbar('Error', 'Failed to load chapter: $e');
+      if (loadSeq == _chapterLoadSeq) {
+        Get.snackbar('Error', 'Failed to load chapter: $e');
+      }
     } finally {
-      isLoading.value = false;
+      if (loadSeq == _chapterLoadSeq) {
+        _inFlightChapterKey = null;
+        isLoading.value = false;
 
-      // Handle pending scroll if any
-      if (pendingScrollVerseIndex != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          jumpToVerse(pendingScrollVerseIndex!);
-          pendingScrollVerseIndex = null;
-        });
+        // Gene - Dec, 25, 2026: capture and clear pendingScrollVerseIndex before scheduling post-frame jump so overlapping loads never throw a null check error
+        // // Handle pending scroll if any
+        // if (pendingScrollVerseIndex != null) {
+        //   WidgetsBinding.instance.addPostFrameCallback((_) {
+        //     jumpToVerse(pendingScrollVerseIndex!);
+        //     pendingScrollVerseIndex = null;
+        //   });
+        // }
+        consumePendingScroll();
       }
     }
   }
 
   Future<void> loadChapters(String book) async {
     try {
-      isLoading.value = true;
+      // Gene - Dec, 25, 2026: use dedicated isLoadingChapters flag so chapter list loads do not toggle BiblePage's spinner
+      // isLoading.value = true;
+      isLoadingChapters.value = true;
       final chapters = await _bibleService.getChapters(book);
       chapterList.value = chapters;
     } catch (e) {
       Get.snackbar('Error', 'Failed to load chapters: $e');
     } finally {
-      isLoading.value = false;
+      // isLoading.value = false;
+      isLoadingChapters.value = false;
     }
   }
 
+  // Gene - Dec, 25, 2026: cancel stale in-flight searches when clearing or starting a new query
+  void cancelSearch() {
+    _searchRequestSeq++;
+    isSearching.value = false;
+    searchResults.clear();
+    update();
+  }
+
   Future<void> searchVerses(String query, {String scope = 'All'}) async {
+    final requestSeq = ++_searchRequestSeq;
     if (query.trim().isEmpty) {
+      isSearching.value = false;
       searchResults.clear();
+      update();
       return;
     }
 
     try {
-      isLoading.value = true;
+      // Gene - Dec, 25, 2026: use isSearching flag and discard stale search results if a newer query arrived
+      // isLoading.value = true;
+      isSearching.value = true;
+      update();
       final results = await _bibleService.searchVerses(query, scope: scope);
+      if (requestSeq != _searchRequestSeq) return;
       searchResults.value = results;
 
       // Update bar title counter AFTER results are ready
@@ -219,9 +266,15 @@ class BibleController extends GetxController {
       // Notify GetBuilder listeners that results changed
       update();
     } catch (e) {
-      Get.snackbar('Error', 'Search failed: $e');
+      if (requestSeq == _searchRequestSeq) {
+        Get.snackbar('Error', 'Search failed: $e');
+      }
     } finally {
-      isLoading.value = false;
+      if (requestSeq == _searchRequestSeq) {
+        // isLoading.value = false;
+        isSearching.value = false;
+        update();
+      }
     }
   }
 

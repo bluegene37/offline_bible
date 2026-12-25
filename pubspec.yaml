@@ -13,7 +13,9 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # version: 1.0.0+23
 # Gene - Dec, 20, 2026: bump build number to +25 for iOS 27 SDK release
 # version: 1.0.1+24
-version: 1.0.1+25
+# Gene - Dec, 23, 2026: bump build number to +26 for TestFlight and Closed Testing release
+# version: 1.0.1+25
+version: 1.0.1+26
 
 environment:
   sdk: ">=3.0.0 <4.0.0"

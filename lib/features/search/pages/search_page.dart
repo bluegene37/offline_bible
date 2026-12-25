@@ -106,19 +106,30 @@ class SearchPage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         selectedColor: themeColor.withValues(alpha: 0.2),
         checkmarkColor: themeColor,
+        // Gene - Dec, 25, 2026: use black87 instead of black54 on unselected light search scope chips
+        // labelStyle: TextStyle(
+        //   color: isSelected
+        //       ? themeColor
+        //       : (isDark ? Colors.white70 : Colors.black54),
+        //   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        // ),
         labelStyle: TextStyle(
           color: isSelected
               ? themeColor
-              : (isDark ? Colors.white70 : Colors.black54),
+              : (isDark ? Colors.white70 : Colors.black87),
           fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: BorderSide(
-            color: isSelected
-                ? themeColor
-                : (isDark ? Colors.white24 : Colors.black26),
-          ),
+        ),
+        side: BorderSide(
+          // Gene - Dec, 25, 2026: pass side directly on FilterChip with WCAG-compliant border contrast
+          // color: isSelected
+          //     ? themeColor
+          //     : (isDark ? Colors.white24 : Colors.black26),
+          color: isSelected
+              ? themeColor
+              : (isDark ? Colors.white38 : Colors.grey.shade700),
         ),
       );
     });

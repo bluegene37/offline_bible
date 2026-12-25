@@ -112,8 +112,15 @@ class NotesController extends GetxController {
       return dtB.compareTo(dtA);
     });
 
-    filteredNotes.value = notes;
-    update();
+    // Gene - Dec, 25, 2026: keep active notes search filter applied after editing or deleting a note
+    // filteredNotes.value = notes;
+    // update();
+    if (searchController.text.trim().isNotEmpty) {
+      filterNotes(searchController.text);
+    } else {
+      filteredNotes.value = notes;
+      update();
+    }
     if (Get.isRegistered<AppController>()) {
       Get.find<AppController>().update();
     }

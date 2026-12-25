@@ -261,8 +261,13 @@ class SelectionToolbar extends StatelessWidget {
     required VoidCallback onTap,
     bool isDestructive = false,
   }) {
+    // Gene - Dec, 25, 2026: use WCAG AA red tones for the Close action in light and dark mode
+    // final color = isDestructive
+    //     ? Colors.red
+    //     : Theme.of(context).textTheme.bodyMedium?.color;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final color = isDestructive
-        ? Colors.red
+        ? (isDark ? Colors.red.shade300 : Colors.red.shade800)
         : Theme.of(context).textTheme.bodyMedium?.color;
 
     return InkWell(

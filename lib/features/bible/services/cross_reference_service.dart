@@ -1,6 +1,8 @@
 import 'dart:convert';
-import 'dart:isolate';
+// Gene - Dec, 25, 2026: use compute instead of dart:isolate so cross-references load on Web too
+// import 'dart:isolate';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 
 /// A single cross-reference target: a verse, or a run of verses in one chapter.
@@ -58,16 +60,32 @@ class CrossReferenceService {
   }
 
   static Future<void> _load() async {
-    final raw = await rootBundle.loadString('assets/cross_references.json');
-    // Decoding 3.5MB of JSON on the UI thread drops frames; the parse is
-    // pure so it moves to an isolate cleanly.
-    _index = await Isolate.run(() {
-      final decoded = json.decode(raw) as Map<String, dynamic>;
-      return decoded.map((key, value) => MapEntry(
-            key,
-            (value as List<dynamic>).map((e) => e.toString()).toList(),
-          ));
-    });
+    // Gene - Dec, 25, 2026: use compute for Web support and clear _loading on failure so callers can retry
+    // final raw = await rootBundle.loadString('assets/cross_references.json');
+    // // Decoding 3.5MB of JSON on the UI thread drops frames; the parse is
+    // // pure so it moves to an isolate cleanly.
+    // _index = await Isolate.run(() {
+    //   final decoded = json.decode(raw) as Map<String, dynamic>;
+    //   return decoded.map((key, value) => MapEntry(
+    //         key,
+    //         (value as List<dynamic>).map((e) => e.toString()).toList(),
+    //       ));
+    // });
+    try {
+      final raw = await rootBundle.loadString('assets/cross_references.json');
+      _index = await compute(_parseCrossRefJson, raw);
+    } catch (_) {
+      _loading = null;
+      rethrow;
+    }
+  }
+
+  static Map<String, List<String>> _parseCrossRefJson(String raw) {
+    final decoded = json.decode(raw) as Map<String, dynamic>;
+    return decoded.map((key, value) => MapEntry(
+          key,
+          (value as List<dynamic>).map((e) => e.toString()).toList(),
+        ));
   }
 
   /// Cross-references for a verse key ("John:3:16"), best-voted first.

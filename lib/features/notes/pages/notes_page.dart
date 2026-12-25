@@ -47,7 +47,25 @@ class NotesPage extends StatelessWidget {
       builder: (notesCtrl) {
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+          // Gene - Dec, 25, 2026: give SegmentedButton higher-contrast selected colors and compact horizontal padding for narrow viewports
+          // child: SegmentedButton<int>(
+          //   segments: const [
+          //     ButtonSegment(value: 2, label: Text('Notes')),
+          //     ButtonSegment(value: 1, label: Text('Highlights')),
+          //     ButtonSegment(value: 3, label: Text('Bookmarks')),
+          //   ],
+          //   selected: {notesCtrl.currentTab.value},
+          //   onSelectionChanged: (Set<int> newSelection) {
+          //     notesController.switchTab(newSelection.first);
+          //   },
+          // ),
           child: SegmentedButton<int>(
+            style: SegmentedButton.styleFrom(
+              selectedBackgroundColor: appController.activeThemeColor,
+              selectedForegroundColor: appController.textColorDynamic.value,
+              textStyle: const TextStyle(fontWeight: FontWeight.w600),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+            ),
             segments: const [
               ButtonSegment(value: 2, label: Text('Notes')),
               ButtonSegment(value: 1, label: Text('Highlights')),

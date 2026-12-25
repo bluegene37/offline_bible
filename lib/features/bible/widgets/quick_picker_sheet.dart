@@ -24,11 +24,14 @@ class QuickPickerSheet extends StatefulWidget {
 class _QuickPickerSheetState extends State<QuickPickerSheet> {
   final AppController appController = Get.find<AppController>();
   late String currentBook;
+  // Gene - Dec, 25, 2026: cache chapter list future in initState so rebuilds do not refetch
+  late Future<List<Book>> _chaptersFuture;
 
   @override
   void initState() {
     super.initState();
     currentBook = appController.bookSelected.value;
+    _chaptersFuture = BibleService().getChapters(currentBook);
   }
 
   @override
@@ -59,15 +62,30 @@ class _QuickPickerSheetState extends State<QuickPickerSheet> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    Text(
-                      'Select Chapter',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                    // Gene - Dec, 25, 2026: wrap title in Expanded and add Close tooltip
+                    // Text(
+                    //   'Select Chapter',
+                    //   style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    //         fontWeight: FontWeight.bold,
+                    //       ),
+                    // ),
+                    // const Spacer(),
+                    // IconButton(
+                    //   icon: const Icon(Icons.close),
+                    //   onPressed: () => Navigator.pop(context),
+                    // ),
+                    Expanded(
+                      child: Text(
+                        'Select Chapter',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
                     ),
-                    const Spacer(),
                     IconButton(
                       icon: const Icon(Icons.close),
+                      tooltip: 'Close',
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],
@@ -88,13 +106,40 @@ class _QuickPickerSheetState extends State<QuickPickerSheet> {
     final bibleController = Get.find<BibleController>();
 
     return FutureBuilder<List<Book>>(
-        future: BibleService().getChapters(currentBook),
+        // Gene - Dec, 25, 2026: use cached future and handle load errors instead of spinning forever
+        // future: BibleService().getChapters(currentBook),
+        future: _chaptersFuture,
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Could not load chapters.'),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _chaptersFuture =
+                              BibleService().getChapters(currentBook);
+                        });
+                      },
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
 
           final chapters = snapshot.data!;
+          final colorScheme = Theme.of(context).colorScheme;
 
           return GridView.builder(
             padding: const EdgeInsets.all(16),
@@ -109,29 +154,47 @@ class _QuickPickerSheetState extends State<QuickPickerSheet> {
               final isCurrentSelection =
                   chapterNumber == appController.selectedChapter.value;
 
-              return InkWell(
-                onTap: () {
-                  appController.updateBookSelection(currentBook, chapterNumber);
-                  bibleController.loadChapter(currentBook, chapterNumber);
-                  Navigator.pop(context);
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: isCurrentSelection
-                        ? Theme.of(context).primaryColor
-                        : Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '$chapterNumber',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+              return Semantics(
+                button: true,
+                selected: isCurrentSelection,
+                label: 'Chapter $chapterNumber',
+                child: InkWell(
+                  onTap: () {
+                    appController.updateBookSelection(
+                        currentBook, chapterNumber);
+                    bibleController.loadChapter(currentBook, chapterNumber);
+                    Navigator.pop(context);
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    decoration: BoxDecoration(
                       color: isCurrentSelection
-                          ? Colors.white
-                          : Theme.of(context).primaryColor,
+                          ? Theme.of(context).primaryColor
+                          : Theme.of(context)
+                              .primaryColor
+                              .withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    alignment: Alignment.center,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Text(
+                          '$chapterNumber',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            // Gene - Dec, 25, 2026: use colorScheme.onPrimary instead of white so Dark Mode selected tiles stay readable
+                            // color: isCurrentSelection
+                            //     ? Colors.white
+                            //     : Theme.of(context).primaryColor,
+                            color: isCurrentSelection
+                                ? colorScheme.onPrimary
+                                : Theme.of(context).primaryColor,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),

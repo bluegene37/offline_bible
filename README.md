@@ -33,10 +33,14 @@
 ### 🎧 Audio Bible (Text-to-Speech)
 - **Verse-by-Verse Recitation**: High-quality natural text-to-speech with real-time synchronized highlighting.
 - **Background & Lock-Screen Playback**: Seamless playback controls via Android foreground media service and iOS audio session.
-- **Adjustable Speed**: Fine-tune reading speed from `0.5x` up to `2.0x`.
+<!-- Gene - Dec, 25, 2026: align feature details with shipped audio speeds, 8 highlight colors, trivia quiz, widgets, and Auto/Light/Dark themes -->
+<!-- - **Adjustable Speed**: Fine-tune reading speed from `0.5x` up to `2.0x`. -->
+- **Adjustable Speed**: Choose reading speed between `0.75x`, `1.0x`, `1.25x`, and `1.5x`.
 
 ### 📝 Deep Study & Annotation Suite
-- **Multi-Color Highlights**: Mark verses in vivid colors (Yellow, Green, Blue, Pink, Orange) stored persistently.
+<!-- Gene - Dec, 25, 2026: match the 8 shipped highlight colors -->
+<!-- - **Multi-Color Highlights**: Mark verses in vivid colors (Yellow, Green, Blue, Pink, Orange) stored persistently. -->
+- **Multi-Color Highlights**: Mark verses in 8 pastel colors (Yellow, Mint, Sky, Peach, Lavender, Rose, Jade, Cyan) stored locally.
 - **Verse Notes**: Create rich, formatted study notes linked to single verses or multi-verse passages.
 - **Instant Bookmarks**: Pin passages to quickly return to your study point.
 - **Red-Letter Edition**: Spoken words of Jesus Christ rendered in distinguished red text.
@@ -50,12 +54,20 @@
 ### 📅 Reading Plans & Verse of the Day
 - **Structured Devotional Plans**: Built-in reading schedules for Proverbs, Psalms, Gospel of John, and Epistles.
 - **Daily Progress Tracking**: Visual check-offs and completion metrics.
-- **Verse of the Day**: Curated daily inspiration with one-tap copy and social share.
+<!-- Gene - Dec, 25, 2026: document shipped Verse of the Day widgets and Bible Trivia & Quiz, and match actual theme modes -->
+<!-- - **Verse of the Day**: Curated daily inspiration with one-tap copy and social share.
 
 ### 🎨 Typography & OLED Theming
 - **10 Bundled Fonts**: Carefully selected reading typefaces (Atkinson Hyperlegible, EB Garamond, Lato, Literata, Lora, Merriweather, OpenDyslexic, Open Sans, Quattrocento, Raleway).
 - **Themes**: Pure Black (OLED battery saver), Dark, Light, Warm Sepia, and Midnight.
-- **Reading Controls**: Adjustable font scale, line spacing, and continuous scroll or chapter pagination.
+- **Reading Controls**: Adjustable font scale, line spacing, and continuous scroll or chapter pagination. -->
+- **Verse of the Day & Home Screen Widgets**: 365-day daily verse rotation with one-tap copy, share, and Android/iOS home screen widgets.
+- **Bible Trivia & Offline Quiz**: Live translation stats, records, fun facts, and 1,100+ offline multiple-choice quiz questions linked to Scripture.
+
+### Typography & Theming
+- **10 Bundled Fonts**: Atkinson Hyperlegible, EB Garamond, Lato, Literata, Lora, Merriweather, OpenDyslexic, Open Sans, Quattrocento, and Raleway.
+- **Themes**: Auto (system), Light, and Dark modes paired with 12 accent color themes.
+- **Reading Controls**: Adjustable font size (13 to 30 pt), line spacing (1.2 to 2.0), and keep-screen-on toggle.
 
 ### 🌐 Optional Translation Manager
 - Download additional public-domain translations on-demand via the getbible API.
@@ -67,7 +79,9 @@
 | Platform | Distribution Channel | Format | Status |
 | :--- | :--- | :--- | :--- |
 | **Android** | [Google Play Store](#) / [GitHub Releases](https://github.com/bluegene37/offline_bible/releases) | `.aab` / `.apk` | [![Android](https://img.shields.io/badge/Android-SDK%2026%2B-green.svg?logo=android)]() |
-| **iOS** | [Apple App Store](#) / TestFlight | `.ipa` / `.xcarchive` | [![iOS](https://img.shields.io/badge/iOS-12.0%2B-black.svg?logo=apple)]() |
+<!-- Gene - Dec, 25, 2026: match actual iOS 15.0+ deployment target in Podfile and Xcode project -->
+<!-- | **iOS** | [Apple App Store](#) / TestFlight | `.ipa` / `.xcarchive` | [![iOS](https://img.shields.io/badge/iOS-12.0%2B-black.svg?logo=apple)]() | -->
+| **iOS** | [Apple App Store](#) / TestFlight | `.ipa` / `.xcarchive` | [![iOS](https://img.shields.io/badge/iOS-15.0%2B-black.svg?logo=apple)]() |
 | **macOS** | [GitHub Releases](https://github.com/bluegene37/offline_bible/releases) | `.zip` | [![macOS](https://img.shields.io/badge/macOS-10.15%2B-lightgrey.svg?logo=apple)]() |
 | **Web** | [Static PWA Hosting](#) | Web Bundle | [![Web](https://img.shields.io/badge/Web-PWA%20Ready-orange.svg?logo=googlechrome)]() |
 
@@ -159,13 +173,21 @@ Offline Bible is **100% offline-first**:
 - 📱 **Local-Only Storage**: All user notes, highlights, and reading stats are stored locally in Hive CE.
 - 🌐 **Minimal Network Footprint**: Network access is only used if you explicitly trigger an additional translation download from `api.getbible.net`.
 
-See [SECURITY.md](SECURITY.md) for vulnerability reporting and our privacy disclosure.
+<!-- Gene - Dec, 25, 2026: replace broken SECURITY.md and CONTRIBUTING.md links with existing privacy policy and issue link -->
+<!-- See [SECURITY.md](SECURITY.md) for vulnerability reporting and our privacy disclosure.
 
 ---
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please check out [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, branching guidelines, commit conventions, and pull request procedures.
+Contributions are welcome! Please check out [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, branching guidelines, commit conventions, and pull request procedures. -->
+See [store/privacy_policy.md](store/privacy_policy.md) for the full privacy policy.
+
+---
+
+## Contributing
+
+Bug reports and pull requests are welcome. Run `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, and `flutter test` before opening a PR.
 
 ---
 

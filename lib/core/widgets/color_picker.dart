@@ -14,10 +14,18 @@ class ColorPicker extends StatelessWidget {
     final themeKeys = AppColors.themeColors.keys.toList();
 
     // Auto-scroll to current color on first build
+    // Gene - Dec, 25, 2026: check itemScrollController.isAttached before jumping so unmounted sheets do not throw
+    // WidgetsBinding.instance.addPostFrameCallback((_) {
+    //   final initialIndex =
+    //       themeKeys.indexOf(appController.colorThemeName.value);
+    //   if (initialIndex != -1) {
+    //     itemScrollController.jumpTo(index: initialIndex);
+    //   }
+    // });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final initialIndex =
           themeKeys.indexOf(appController.colorThemeName.value);
-      if (initialIndex != -1) {
+      if (initialIndex != -1 && itemScrollController.isAttached) {
         itemScrollController.jumpTo(index: initialIndex);
       }
     });

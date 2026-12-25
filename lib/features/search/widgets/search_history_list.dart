@@ -33,27 +33,52 @@ class SearchHistoryList extends StatelessWidget {
               //       ),
               //   ],
               // ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      controller.searchHistory.isNotEmpty
-                          ? 'Recent Searches'
-                          : 'No Search History',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 16.0, fontWeight: FontWeight.bold),
+              // Gene - Dec, 25, 2026: wrap header in Obx so Clear All reacts to RxList history updates
+              // child: Row(
+              //   children: [
+              //     Expanded(
+              //       child: Text(
+              //         controller.searchHistory.isNotEmpty
+              //             ? 'Recent Searches'
+              //             : 'No Search History',
+              //         overflow: TextOverflow.ellipsis,
+              //         style: const TextStyle(
+              //             fontSize: 16.0, fontWeight: FontWeight.bold),
+              //       ),
+              //     ),
+              //     if (controller.searchHistory.isNotEmpty) ...[
+              //       const SizedBox(width: 8),
+              //       TextButton.icon(
+              //         onPressed: () => controller.clearAllHistory(),
+              //         icon: const Icon(Icons.delete_sweep_rounded, size: 18),
+              //         label: const Text('Clear All'),
+              //       ),
+              //     ],
+              //   ],
+              // ),
+              child: Obx(
+                () => Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        controller.searchHistory.isNotEmpty
+                            ? 'Recent Searches'
+                            : 'No Search History',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 16.0, fontWeight: FontWeight.bold),
+                      ),
                     ),
-                  ),
-                  if (controller.searchHistory.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: () => controller.clearAllHistory(),
-                      icon: const Icon(Icons.delete_sweep_rounded, size: 18),
-                      label: const Text('Clear All'),
-                    ),
+                    if (controller.searchHistory.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      TextButton.icon(
+                        onPressed: () => controller.clearAllHistory(),
+                        icon: const Icon(Icons.delete_sweep_rounded, size: 18),
+                        label: const Text('Clear All'),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
             Expanded(
@@ -82,24 +107,41 @@ class SearchHistoryList extends StatelessWidget {
                   physics: const BouncingScrollPhysics(),
                   itemCount: controller.searchHistory.length,
                   itemBuilder: (context, index) {
-                    final reversedIndex =
-                        controller.searchHistory.length - 1 - index;
-                    final historyItem = controller.searchHistory[reversedIndex];
-                    final historyKey = historyItem['id'] as String;
-                    final historyQuery = historyItem['query'] as String;
-
-                    // Limit history to 25 items
-                    if (index > 25) {
-                      controller.deleteHistoryItem(historyKey);
-                      return const SizedBox.shrink();
-                    }
+                    // Gene - Dec, 25, 2026: stop reversing already newest-first history, stop deleting inside itemBuilder during build, hide raw internal keys, and add delete tooltip
+                    // final reversedIndex =
+                    //     controller.searchHistory.length - 1 - index;
+                    // final historyItem = controller.searchHistory[reversedIndex];
+                    // final historyKey = historyItem['id'] as String;
+                    // final historyQuery = historyItem['query'] as String;
+                    //
+                    // // Limit history to 25 items
+                    // if (index > 25) {
+                    //   controller.deleteHistoryItem(historyKey);
+                    //   return const SizedBox.shrink();
+                    // }
+                    //
+                    // return Card(
+                    //   child: ListTile(
+                    //     title: Text(historyQuery),
+                    //     subtitle: Text(historyKey),
+                    //     trailing: IconButton(
+                    //       icon: const Icon(Icons.delete),
+                    //       onPressed: () =>
+                    //           controller.deleteHistoryItem(historyKey),
+                    //     ),
+                    //     onTap: () => controller.selectHistoryItem(historyQuery),
+                    //   ),
+                    // );
+                    final historyItem = controller.searchHistory[index];
+                    final historyKey = historyItem['id'].toString();
+                    final historyQuery = historyItem['query'].toString();
 
                     return Card(
                       child: ListTile(
                         title: Text(historyQuery),
-                        subtitle: Text(historyKey),
                         trailing: IconButton(
-                          icon: const Icon(Icons.delete),
+                          icon: const Icon(Icons.delete_outline),
+                          tooltip: 'Remove search',
                           onPressed: () =>
                               controller.deleteHistoryItem(historyKey),
                         ),

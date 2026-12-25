@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+// Gene - Dec, 25, 2026: guard Platform.isIOS with kIsWeb so Web TTS init does not throw
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_tts/flutter_tts.dart';
 
 enum TtsState { playing, stopped, paused }
@@ -32,7 +34,9 @@ class TtsService {
     }
     _flutterTts = FlutterTts();
 
-    if (Platform.isIOS) {
+    // Gene - Dec, 25, 2026: skip Platform.isIOS check on Web
+    // if (Platform.isIOS) {
+    if (!kIsWeb && Platform.isIOS) {
       // Without a shared session in the playback category, iOS silences TTS
       // the moment the app leaves the foreground or the screen locks.
       await _flutterTts!.setSharedInstance(true);

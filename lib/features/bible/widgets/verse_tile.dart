@@ -46,44 +46,87 @@ class VerseTile extends StatelessWidget {
         final isAudioActive =
             bibleCtrl != null && bibleCtrl.activeAudioVerseIndex.value == index;
 
-        return ListTile(
-          tileColor: isAudioActive
-              ? (controller.activeThemeColor.withValues(alpha: 0.25))
-              : null,
-          trailing: hasNotes || hasBookmark || isAudioActive
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isAudioActive)
-                      Semantics(
-                        label: 'Now reading',
-                        excludeSemantics: true,
-                        child: const Icon(Icons.volume_up_rounded,
-                            color: Colors.amber, size: 20),
-                      ),
-                    if (hasBookmark)
-                      Semantics(
-                        label: 'Bookmarked',
-                        excludeSemantics: true,
-                        child: Icon(Icons.bookmark,
-                            color: controller.activeThemeColor, size: 20),
-                      ),
-                    if (hasNotes)
-                      _buildNotesIcon(context, verseKey, controller),
-                  ],
-                )
-              : null,
-          title: _buildVerseText(
-              context, controller, highlightIndex, isSelected, isAudioActive),
-          subtitle: isLastVerse ? _buildCopyrightText() : null,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap?.call();
-          },
-          onLongPress: () {
-            HapticFeedback.selectionClick();
-            onTap?.call();
-          },
+        // Gene - Dec, 25, 2026: expose verse selection state to screen readers and use accent color for active audio icon contrast
+        // return ListTile(
+        //   tileColor: isAudioActive
+        //       ? (controller.activeThemeColor.withValues(alpha: 0.25))
+        //       : null,
+        //   trailing: hasNotes || hasBookmark || isAudioActive
+        //       ? Row(
+        //           mainAxisSize: MainAxisSize.min,
+        //           children: [
+        //             if (isAudioActive)
+        //               Semantics(
+        //                 label: 'Now reading',
+        //                 excludeSemantics: true,
+        //                 child: const Icon(Icons.volume_up_rounded,
+        //                     color: Colors.amber, size: 20),
+        //               ),
+        //             if (hasBookmark)
+        //               Semantics(
+        //                 label: 'Bookmarked',
+        //                 excludeSemantics: true,
+        //                 child: Icon(Icons.bookmark,
+        //                     color: controller.activeThemeColor, size: 20),
+        //               ),
+        //             if (hasNotes)
+        //               _buildNotesIcon(context, verseKey, controller),
+        //           ],
+        //         )
+        //       : null,
+        //   title: _buildVerseText(
+        //       context, controller, highlightIndex, isSelected, isAudioActive),
+        //   subtitle: isLastVerse ? _buildCopyrightText() : null,
+        //   onTap: () {
+        //     HapticFeedback.selectionClick();
+        //     onTap?.call();
+        //   },
+        //   onLongPress: () {
+        //     HapticFeedback.selectionClick();
+        //     onTap?.call();
+        //   },
+        // );
+        return Semantics(
+          selected: isSelected,
+          child: ListTile(
+            tileColor: isAudioActive
+                ? (controller.activeThemeColor.withValues(alpha: 0.25))
+                : null,
+            trailing: hasNotes || hasBookmark || isAudioActive
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isAudioActive)
+                        Semantics(
+                          label: 'Now reading',
+                          excludeSemantics: true,
+                          child: Icon(Icons.volume_up_rounded,
+                              color: controller.activeThemeColor, size: 20),
+                        ),
+                      if (hasBookmark)
+                        Semantics(
+                          label: 'Bookmarked',
+                          excludeSemantics: true,
+                          child: Icon(Icons.bookmark,
+                              color: controller.activeThemeColor, size: 20),
+                        ),
+                      if (hasNotes)
+                        _buildNotesIcon(context, verseKey, controller),
+                    ],
+                  )
+                : null,
+            title: _buildVerseText(
+                context, controller, highlightIndex, isSelected, isAudioActive),
+            subtitle: isLastVerse ? _buildCopyrightText() : null,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onTap?.call();
+            },
+            onLongPress: () {
+              HapticFeedback.selectionClick();
+              onTap?.call();
+            },
+          ),
         );
       },
     );
@@ -104,8 +147,11 @@ class VerseTile extends StatelessWidget {
                 style: TextStyle(
                   fontFamily: controller.globalFont.value,
                   fontSize: controller.fontSize.value * 0.65,
+                  // Gene - Dec, 25, 2026: raise verse number alpha to 0.68 for WCAG AA contrast on paper and dark highlights
+                  // color: _getTextColor(context, hasHighlight)
+                  //     .withValues(alpha: 0.5),
                   color: _getTextColor(context, hasHighlight)
-                      .withValues(alpha: 0.5),
+                      .withValues(alpha: 0.68),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -150,13 +196,16 @@ class VerseTile extends StatelessWidget {
       return [TextSpan(text: text, style: baseStyle)];
     }
 
-    // In light mode, and on a pastel highlight, the darker red holds contrast;
-    // on a dark ground it goes muddy, so use the lighter tone there.
+    // Gene - Dec, 25, 2026: keep light red-letter tone in dark mode even on 30%-alpha highlighted verses
+    // final isDark = Theme.of(context).brightness == Brightness.dark;
+    // final redStyle = baseStyle.copyWith(
+    //   color: (isDark && !hasHighlight)
+    //       ? AppColors.redLetterDark
+    //       : AppColors.redLetterLight,
+    // );
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final redStyle = baseStyle.copyWith(
-      color: (isDark && !hasHighlight)
-          ? AppColors.redLetterDark
-          : AppColors.redLetterLight,
+      color: isDark ? AppColors.redLetterDark : AppColors.redLetterLight,
     );
 
     final out = <InlineSpan>[];

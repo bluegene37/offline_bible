@@ -22,8 +22,12 @@ class FloatingNavigation extends StatelessWidget {
       final bool canGoBack = currentChapter > 1;
       final bool canGoForward = currentChapter < lastChapter;
 
+      // Gene - Dec, 25, 2026: use minHeight instead of fixed height so scaled text does not clip
+      // return Container(
+      //   height: 52,
+      //   margin: const EdgeInsets.only(bottom: 24, left: 16, right: 16),
       return Container(
-        height: 52,
+        constraints: const BoxConstraints(minHeight: 52),
         margin: const EdgeInsets.only(bottom: 24, left: 16, right: 16),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(26),
@@ -135,28 +139,56 @@ class FloatingNavigation extends StatelessWidget {
         borderRadius: isNext
             ? const BorderRadius.horizontal(right: Radius.circular(26))
             : const BorderRadius.horizontal(left: Radius.circular(26)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14.0),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (!isNext) Icon(icon, color: textColor, size: 16),
-              if (!isNext) const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  label,
-                  style: TextStyle(
-                    color: textColor,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
+        // Gene - Dec, 25, 2026: keep prev/next chapter tap areas at least 52dp tall for Android/iOS touch target guidelines
+        // child: Padding(
+        //   padding: const EdgeInsets.symmetric(horizontal: 14.0),
+        //   child: Row(
+        //     mainAxisAlignment: MainAxisAlignment.center,
+        //     children: [
+        //       if (!isNext) Icon(icon, color: textColor, size: 16),
+        //       if (!isNext) const SizedBox(width: 8),
+        //       Expanded(
+        //         child: Text(
+        //           label,
+        //           style: TextStyle(
+        //             color: textColor,
+        //             fontWeight: FontWeight.w600,
+        //             fontSize: 13,
+        //           ),
+        //           textAlign: isNext ? TextAlign.end : TextAlign.start,
+        //           overflow: TextOverflow.ellipsis,
+        //         ),
+        //       ),
+        //       if (isNext) const SizedBox(width: 8),
+        //       if (isNext) Icon(icon, color: textColor, size: 16),
+        //     ],
+        //   ),
+        // ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (!isNext) Icon(icon, color: textColor, size: 16),
+                if (!isNext) const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: textColor,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                    textAlign: isNext ? TextAlign.end : TextAlign.start,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  textAlign: isNext ? TextAlign.end : TextAlign.start,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              if (isNext) const SizedBox(width: 8),
-              if (isNext) Icon(icon, color: textColor, size: 16),
-            ],
+                if (isNext) const SizedBox(width: 8),
+                if (isNext) Icon(icon, color: textColor, size: 16),
+              ],
+            ),
           ),
         ),
       ),

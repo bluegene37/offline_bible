@@ -44,9 +44,16 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
           children: [
             Icon(Icons.calendar_month_rounded, color: primaryColor, size: 28),
             const SizedBox(width: 10),
-            const Text(
-              'Bible Reading Plans',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            // Gene - Dec, 25, 2026: wrap title in Expanded so large Dynamic Type scales do not overflow
+            // const Text(
+            //   'Bible Reading Plans',
+            //   style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            // ),
+            const Expanded(
+              child: Text(
+                'Bible Reading Plans',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
             ),
           ],
         ),
@@ -80,7 +87,40 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    // Gene - Dec, 25, 2026: use Wrap on category badge and progress count so narrow/scaled layouts never collide
+                    // Row(
+                    //   children: [
+                    //     Container(
+                    //       padding: const EdgeInsets.symmetric(
+                    //           horizontal: 10, vertical: 4),
+                    //       decoration: BoxDecoration(
+                    //         color: primaryColor.withValues(alpha: 0.15),
+                    //         borderRadius: BorderRadius.circular(12),
+                    //       ),
+                    //       child: Text(
+                    //         plan.category.toUpperCase(),
+                    //         style: TextStyle(
+                    //           fontSize: 11,
+                    //           fontWeight: FontWeight.bold,
+                    //           color: primaryColor,
+                    //         ),
+                    //       ),
+                    //     ),
+                    //     const Spacer(),
+                    //     Text(
+                    //       '$completedDaysCount / ${plan.totalDays} Days',
+                    //       style: const TextStyle(
+                    //         fontSize: 12,
+                    //         fontWeight: FontWeight.w600,
+                    //       ),
+                    //     ),
+                    //   ],
+                    // ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -98,7 +138,6 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
                             ),
                           ),
                         ),
-                        const Spacer(),
                         Text(
                           '$completedDaysCount / ${plan.totalDays} Days',
                           style: const TextStyle(
@@ -208,17 +247,37 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
                     ),
                   ),
                   subtitle: Text('${day.book} ${day.chapter}'),
-                  trailing: IconButton(
-                    icon: Icon(
-                      isCompleted
-                          ? Icons.check_box_rounded
-                          : Icons.check_box_outline_blank_rounded,
-                      color: isCompleted ? Colors.green : Colors.grey,
+                  // Gene - Dec, 25, 2026: add checkbox tooltip, semantics checked state, and mounted check after await
+                  // trailing: IconButton(
+                  //   icon: Icon(
+                  //     isCompleted
+                  //         ? Icons.check_box_rounded
+                  //         : Icons.check_box_outline_blank_rounded,
+                  //     color: isCompleted ? Colors.green : Colors.grey,
+                  //   ),
+                  //   onPressed: () async {
+                  //     await plan.toggleDayCompletion(day.day);
+                  //     setState(() {});
+                  //   },
+                  // ),
+                  trailing: Semantics(
+                    checked: isCompleted,
+                    child: IconButton(
+                      tooltip: isCompleted
+                          ? 'Mark day ${day.day} incomplete'
+                          : 'Mark day ${day.day} complete',
+                      icon: Icon(
+                        isCompleted
+                            ? Icons.check_box_rounded
+                            : Icons.check_box_outline_blank_rounded,
+                        color: isCompleted ? Colors.green : Colors.grey,
+                      ),
+                      onPressed: () async {
+                        await plan.toggleDayCompletion(day.day);
+                        if (!mounted) return;
+                        setState(() {});
+                      },
                     ),
-                    onPressed: () async {
-                      await plan.toggleDayCompletion(day.day);
-                      setState(() {});
-                    },
                   ),
                   onTap: () {
                     appController.updateBookSelection(day.book, day.chapter);

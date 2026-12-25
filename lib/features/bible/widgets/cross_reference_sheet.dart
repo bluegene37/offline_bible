@@ -78,8 +78,14 @@ class CrossReferenceSheet extends StatelessWidget {
                         ],
                       ),
                     ),
+                    // Gene - Dec, 25, 2026: add Close tooltip on cross-reference sheet close button
+                    // IconButton(
+                    //   icon: const Icon(Icons.close),
+                    //   onPressed: () => Navigator.pop(context),
+                    // ),
                     IconButton(
                       icon: const Icon(Icons.close),
+                      tooltip: 'Close',
                       onPressed: () => Navigator.pop(context),
                     ),
                   ],

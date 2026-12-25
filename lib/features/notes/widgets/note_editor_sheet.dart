@@ -114,17 +114,26 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          widget.existingNoteId != null ? 'Edit Note' : 'New Note',
-          style: TextStyle(
-            fontFamily: 'Raleway',
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: _appController.activeThemeColor,
+        Expanded(
+          child: Text(
+            widget.existingNoteId != null ? 'Edit Note' : 'New Note',
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontFamily: 'Raleway',
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: _appController.activeThemeColor,
+            ),
           ),
         ),
+        // Gene - Dec, 25, 2026: add Close tooltip on note editor close button
+        // IconButton(
+        //   onPressed: () => Get.back(),
+        //   icon: const Icon(Icons.close),
+        // ),
         IconButton(
           onPressed: () => Get.back(),
+          tooltip: 'Close',
           icon: const Icon(Icons.close),
         ),
       ],
@@ -194,15 +203,19 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
   }
 
   Widget _buildActions() {
+    // Gene - Dec, 25, 2026: use minHeight buttons for Dynamic Type and darker red for WCAG AA contrast in light mode
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final deleteColor = isDark ? Colors.red.shade300 : Colors.red.shade700;
     return Row(
       children: [
         if (widget.existingNoteId != null) ...[
           Expanded(
-            child: SizedBox(
-              height: 50,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: Colors.red.shade400),
+                  side: BorderSide(color: deleteColor),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                 ),
@@ -212,7 +225,7 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: Colors.red.shade400,
+                    color: deleteColor,
                   ),
                 ),
               ),
@@ -221,11 +234,12 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
           const SizedBox(width: 12),
         ],
         Expanded(
-          child: SizedBox(
-            height: 50,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: _appController.activeThemeColor,
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
                 elevation: 0,

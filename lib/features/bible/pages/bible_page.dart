@@ -24,10 +24,20 @@ class BiblePage extends StatelessWidget {
 
     // Load chapter data when page is built, but skip when this chapter is
     // already loaded — a reload would reset scroll and stop chapter audio.
+    // Gene - Dec, 25, 2026: skip duplicate loadChapter while same chapter is loading, and consume pending scroll directly when already loaded
+    // WidgetsBinding.instance.addPostFrameCallback((_) {
+    //   if (!bibleController.isChapterLoaded(bookTitle, chapter) ||
+    //       bibleController.pendingScrollVerseIndex != null) {
+    //     bibleController.loadChapter(bookTitle, chapter);
+    //   }
+    // });
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!bibleController.isChapterLoaded(bookTitle, chapter) ||
-          bibleController.pendingScrollVerseIndex != null) {
-        bibleController.loadChapter(bookTitle, chapter);
+      if (!bibleController.isChapterLoaded(bookTitle, chapter)) {
+        if (!bibleController.isLoadingChapterKey(bookTitle, chapter)) {
+          bibleController.loadChapter(bookTitle, chapter);
+        }
+      } else if (bibleController.pendingScrollVerseIndex != null) {
+        bibleController.consumePendingScroll();
       }
     });
 
