@@ -80,11 +80,20 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
           ],
         ),
         const SizedBox(height: 6),
+        // Gene - Dec, 26, 2026: use shade800 and w600 so small Raleway text stays above WCAG AA on Linux and Windows CI
+        // Text(
+        //   'Daily scripture journeys to deepen your faith and build consistent reading habits.',
+        //   style: TextStyle(
+        //     fontSize: 14,
+        //     color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700,
+        //   ),
+        // ),
         Text(
           'Daily scripture journeys to deepen your faith and build consistent reading habits.',
           style: TextStyle(
             fontSize: 14,
-            color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700,
+            fontWeight: FontWeight.w600,
+            color: isDarkMode ? Colors.grey.shade300 : Colors.grey.shade800,
           ),
         ),
         const SizedBox(height: 16),
@@ -174,13 +183,24 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
                       ),
                     ),
                     const SizedBox(height: 6),
+                    // Gene - Dec, 26, 2026: darken plan descriptions and bump weight for Linux and Windows WCAG contrast
+                    // Text(
+                    //   plan.description,
+                    //   style: TextStyle(
+                    //     fontSize: 13,
+                    //     color: isDarkMode
+                    //         ? Colors.grey.shade400
+                    //         : Colors.grey.shade700,
+                    //   ),
+                    // ),
                     Text(
                       plan.description,
                       style: TextStyle(
                         fontSize: 13,
+                        fontWeight: FontWeight.w600,
                         color: isDarkMode
-                            ? Colors.grey.shade400
-                            : Colors.grey.shade700,
+                            ? Colors.grey.shade300
+                            : Colors.grey.shade800,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -207,7 +227,9 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
     bool isDarkMode,
   ) {
     final pct = (progress.overallProgress * 100).toStringAsFixed(1);
-    final muted = isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700;
+    // Gene - Dec, 26, 2026: darken muted journey labels to pass WCAG AA on Linux and Windows CI
+    // final muted = isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700;
+    final muted = isDarkMode ? Colors.grey.shade300 : Colors.grey.shade800;
 
     return Card(
       margin: EdgeInsets.zero,
@@ -270,24 +292,56 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
               borderRadius: BorderRadius.circular(4),
             ),
             const SizedBox(height: 8),
+            // Gene - Dec, 26, 2026: use w600 on 11.5-12px muted labels so Raleway strokes do not wash out on Linux/Windows CI
+            // Wrap(
+            //   spacing: 14,
+            //   runSpacing: 4,
+            //   children: [
+            //     Text(
+            //       'OT: ${progress.oldTestamentRead}/${ReadingProgressService.oldTestamentChapters}',
+            //       style: TextStyle(fontSize: 12, color: muted),
+            //     ),
+            //     Text(
+            //       'NT: ${progress.newTestamentRead}/${ReadingProgressService.newTestamentChapters}',
+            //       style: TextStyle(fontSize: 12, color: muted),
+            //     ),
+            //   ],
+            // ),
+            // const SizedBox(height: 12),
+            // Text(
+            //   'Last 14 days',
+            //   style: TextStyle(fontSize: 11.5, color: muted),
+            // ),
             Wrap(
               spacing: 14,
               runSpacing: 4,
               children: [
                 Text(
                   'OT: ${progress.oldTestamentRead}/${ReadingProgressService.oldTestamentChapters}',
-                  style: TextStyle(fontSize: 12, color: muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: muted,
+                  ),
                 ),
                 Text(
                   'NT: ${progress.newTestamentRead}/${ReadingProgressService.newTestamentChapters}',
-                  style: TextStyle(fontSize: 12, color: muted),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: muted,
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             Text(
               'Last 14 days',
-              style: TextStyle(fontSize: 11.5, color: muted),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: muted,
+              ),
             ),
             const SizedBox(height: 6),
             Wrap(

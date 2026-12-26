@@ -289,7 +289,21 @@ class SettingsPage extends StatelessWidget {
                                 ),
                       ),
                     ),
+                    // Gene - Dec, 26, 2026: use accentColor and w600 on Read chapter button so it passes WCAG AA on the tinted card in Linux/Windows CI
+                    // TextButton.icon(
+                    //   onPressed: () => appController.navigateToVerse(
+                    //       book, chapter, verseNumber),
+                    //   icon: const Icon(Icons.read_more_rounded, size: 18),
+                    //   label: const FittedBox(
+                    //     fit: BoxFit.scaleDown,
+                    //     child: Text('Read chapter'),
+                    //   ),
+                    // ),
                     TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: accentColor,
+                        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       onPressed: () => appController.navigateToVerse(
                           book, chapter, verseNumber),
                       icon: const Icon(Icons.read_more_rounded, size: 18),

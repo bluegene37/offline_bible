@@ -473,8 +473,11 @@ class _TriviaPageState extends State<TriviaPage> {
                 );
               }
 
+              // Gene - Dec, 26, 2026: darken light-mode muted text from shade600 to shade800 for WCAG AA contrast
+              // final mutedColor =
+              //     isDark ? Colors.grey.shade400 : Colors.grey.shade600;
               final mutedColor =
-                  isDark ? Colors.grey.shade400 : Colors.grey.shade600;
+                  isDark ? Colors.grey.shade300 : Colors.grey.shade800;
               final cardColor = Theme.of(context).cardTheme.color ??
                   (isDark ? const Color(0xFF1E1E1E) : Colors.white);
               final borderColor = isDark
@@ -576,9 +579,18 @@ class _TriviaPageState extends State<TriviaPage> {
           ],
         ),
         const SizedBox(height: 6),
+        // Gene - Dec, 26, 2026: use w600 on header subtitle so 14px Raleway passes WCAG AA on Linux and Windows
+        // Text(
+        //   'Records, counts, and notable facts from your active translation.',
+        //   style: TextStyle(fontSize: 14, color: mutedColor),
+        // ),
         Text(
           'Records, counts, and notable facts from your active translation.',
-          style: TextStyle(fontSize: 14, color: mutedColor),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: mutedColor,
+          ),
         ),
       ],
     );
@@ -784,10 +796,20 @@ class _TriviaPageState extends State<TriviaPage> {
                         ),
                       ),
                       const SizedBox(height: 4),
+                      // Gene - Dec, 26, 2026: use w600 on 13.5px quiz card subtitle for Linux/Windows Raleway contrast
+                      // Text(
+                      //   subtitle,
+                      //   style: TextStyle(
+                      //     fontSize: 13.5,
+                      //     height: 1.35,
+                      //     color: mutedColor,
+                      //   ),
+                      // ),
                       Text(
                         subtitle,
                         style: TextStyle(
                           fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
                           height: 1.35,
                           color: mutedColor,
                         ),
@@ -1749,10 +1771,20 @@ class _TriviaPageState extends State<TriviaPage> {
                 ),
             ],
             const SizedBox(height: 8),
+            // Gene - Dec, 26, 2026: use w600 on 13.5px trivia detail text for WCAG contrast on Linux and Windows
+            // Text(
+            //   item.detail,
+            //   style: TextStyle(
+            //     fontSize: 13.5,
+            //     height: 1.35,
+            //     color: mutedColor,
+            //   ),
+            // ),
             Text(
               item.detail,
               style: TextStyle(
                 fontSize: 13.5,
+                fontWeight: FontWeight.w600,
                 height: 1.35,
                 color: mutedColor,
               ),
@@ -1814,7 +1846,21 @@ class _TriviaPageState extends State<TriviaPage> {
                     ),
                   ),
                   if (item.links.isEmpty && primaryRef != null)
+                    // Gene - Dec, 26, 2026: use active accent and w600 on Read button so it stays legible on Linux/Windows
+                    // TextButton.icon(
+                    //   onPressed: () =>
+                    //       _openReference(appController, primaryRef),
+                    //   icon: const Icon(Icons.read_more_rounded, size: 18),
+                    //   label: const FittedBox(
+                    //     fit: BoxFit.scaleDown,
+                    //     child: Text('Read'),
+                    //   ),
+                    // ),
                     TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: accentColor,
+                        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       onPressed: () =>
                           _openReference(appController, primaryRef),
                       icon: const Icon(Icons.read_more_rounded, size: 18),
@@ -1896,10 +1942,19 @@ class _OverviewStatCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
+          // Gene - Dec, 26, 2026: use w600 on 11.5px stat subtitle so Raleway keeps WCAG contrast on Linux/Windows
+          // Text(
+          //   subtitle,
+          //   style: TextStyle(
+          //     fontSize: 11.5,
+          //     color: mutedColor,
+          //   ),
+          // ),
           Text(
             subtitle,
             style: TextStyle(
               fontSize: 11.5,
+              fontWeight: FontWeight.w600,
               color: mutedColor,
             ),
           ),

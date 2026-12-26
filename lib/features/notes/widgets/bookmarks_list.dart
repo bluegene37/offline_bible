@@ -13,6 +13,10 @@ class BookmarksList extends StatelessWidget {
     final notesController = Get.find<NotesController>();
     final appController = Get.find<AppController>();
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Gene - Dec, 26, 2026: use theme-aware high-contrast muted text for bookmark empty states and dates
+    final mutedColor = isDark ? Colors.grey.shade300 : Colors.grey.shade800;
+
     return Obx(() {
       if (notesController.bookmarks.isEmpty) {
         return Center(
@@ -22,18 +26,34 @@ class BookmarksList extends StatelessWidget {
               Icon(Icons.bookmark_border,
                   size: 64, color: Colors.grey.shade400),
               const SizedBox(height: 16),
+              // Text(
+              //   'No bookmarks yet',
+              //   style: TextStyle(
+              //     fontSize: 18,
+              //     color: Colors.grey.shade600,
+              //     fontWeight: FontWeight.w500,
+              //   ),
+              // ),
+              // const SizedBox(height: 8),
+              // Text(
+              //   'Bookmark verses to quickly find them later.',
+              //   style: TextStyle(color: Colors.grey.shade500),
+              // )
               Text(
                 'No bookmarks yet',
                 style: TextStyle(
                   fontSize: 18,
-                  color: Colors.grey.shade600,
-                  fontWeight: FontWeight.w500,
+                  color: mutedColor,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Bookmark verses to quickly find them later.',
-                style: TextStyle(color: Colors.grey.shade500),
+                style: TextStyle(
+                  color: mutedColor,
+                  fontWeight: FontWeight.w600,
+                ),
               )
             ],
           ),
@@ -42,7 +62,7 @@ class BookmarksList extends StatelessWidget {
 
       // Gene - Dec, 26, 2026: add filter input above bookmarks list
       final filtered = notesController.filteredBookmarks;
-      final isDark = Theme.of(context).brightness == Brightness.dark;
+      // final isDark = Theme.of(context).brightness == Brightness.dark;
 
       return Column(
         children: [
@@ -65,10 +85,20 @@ class BookmarksList extends StatelessWidget {
           ),
           Expanded(
             child: filtered.isEmpty
+                // Gene - Dec, 26, 2026: match mutedColor and w600 for WCAG AA contrast on light/dark backgrounds
+                // ? Center(
+                //     child: Text(
+                //       'No matching bookmarks.',
+                //       style: TextStyle(color: Colors.grey.shade600),
+                //     ),
+                //   )
                 ? Center(
                     child: Text(
                       'No matching bookmarks.',
-                      style: TextStyle(color: Colors.grey.shade600),
+                      style: TextStyle(
+                        color: mutedColor,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   )
                 : ListView.builder(
@@ -141,11 +171,20 @@ class BookmarksList extends StatelessWidget {
                                   style: const TextStyle(fontSize: 15),
                                 ),
                                 const SizedBox(height: 8),
+                                // Gene - Dec, 26, 2026: darken 12px date label and bump weight for WCAG AA contrast
+                                // Text(
+                                //   date,
+                                //   style: TextStyle(
+                                //     fontSize: 12,
+                                //     color: Colors.grey.shade600,
+                                //   ),
+                                // ),
                                 Text(
                                   date,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.grey.shade600,
+                                    fontWeight: FontWeight.w600,
+                                    color: mutedColor,
                                   ),
                                 ),
                               ],

@@ -112,13 +112,26 @@ class SearchHistoryList extends StatelessWidget {
                           Icon(Icons.manage_search,
                               size: 56, color: Colors.grey.shade400),
                           const SizedBox(height: 12),
+                          // Gene - Dec, 26, 2026: darken empty history text and use w600 so Raleway keeps WCAG contrast on Windows CI
+                          // Text(
+                          //   'No search history',
+                          //   textAlign: TextAlign.center,
+                          //   style: TextStyle(
+                          //     fontSize: 18,
+                          //     color: Colors.grey.shade600,
+                          //     fontWeight: FontWeight.w500,
+                          //   ),
+                          // ),
                           Text(
                             'No search history',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 18,
-                              color: Colors.grey.shade600,
-                              fontWeight: FontWeight.w500,
+                              color: Theme.of(context).brightness ==
+                                      Brightness.dark
+                                  ? Colors.grey.shade300
+                                  : Colors.grey.shade800,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
