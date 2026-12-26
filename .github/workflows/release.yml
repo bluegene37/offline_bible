@@ -307,6 +307,19 @@ jobs:
       #     echo "profile_uuid=$UUID" >> "$GITHUB_ENV"
       #     echo "profile_name=$PROFILE_NAME" >> "$GITHUB_ENV"
       #     echo "team_id=$TEAM_ID" >> "$GITHUB_ENV"
+      # Gene - Dec, 26, 2026: fail fast if iOS signing is configured but widget provisioning profile secret is missing, instead of silently skipping TestFlight upload
+      - name: Verify iOS TestFlight signing secrets
+        if: env.P12_BASE64 != '' || github.event_name == 'workflow_dispatch'
+        env:
+          P12_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          WIDGET_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_WIDGET_PROVISION_PROFILE_BASE64 }}
+        run: |
+          if [ -z "$P12_BASE64" ] || [ -z "$PROVISION_PROFILE_BASE64" ] || [ -z "$WIDGET_PROVISION_PROFILE_BASE64" ]; then
+            echo "::error::Missing iOS signing secret(s). Set BUILD_CERTIFICATE_BASE64, BUILD_PROVISION_PROFILE_BASE64, and BUILD_WIDGET_PROVISION_PROFILE_BASE64 (for dev.genexis.offlinebible.VerseWidget) in GitHub Actions secrets."
+            exit 1
+          fi
+
       # Gene - Dec, 23, 2026: install both app and widget provisioning profiles for release export
       - name: Install Apple Provisioning Profiles
         if: env.PROVISION_PROFILE_BASE64 != '' && env.WIDGET_PROVISION_PROFILE_BASE64 != ''

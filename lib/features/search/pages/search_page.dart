@@ -114,11 +114,17 @@ class SearchPage extends StatelessWidget {
         backgroundColor: Colors.transparent,
         selectedColor: themeColor.withValues(alpha: 0.2),
         checkmarkColor: themeColor,
+        // Gene - Dec, 26, 2026: match TriviaPage w600 black/white unselected labels so Raleway meets WCAG AA on Linux and Windows CI
+        // labelStyle: TextStyle(
+        //   color: isSelected
+        //       ? themeColor
+        //       : (isDark ? Colors.white70 : Colors.black87),
+        //   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        // ),
         labelStyle: TextStyle(
-          color: isSelected
-              ? themeColor
-              : (isDark ? Colors.white70 : Colors.black87),
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          color:
+              isSelected ? themeColor : (isDark ? Colors.white : Colors.black),
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
@@ -216,11 +222,17 @@ class SearchPage extends StatelessWidget {
         //       : (isDark ? Colors.white70 : Colors.black54),
         //   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
         // ),
+        // Gene - Dec, 26, 2026: match TriviaPage w600 black/white unselected labels so Raleway meets WCAG AA on Linux and Windows CI
+        // labelStyle: TextStyle(
+        //   color: isSelected
+        //       ? themeColor
+        //       : (isDark ? Colors.white70 : Colors.black87),
+        //   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        // ),
         labelStyle: TextStyle(
-          color: isSelected
-              ? themeColor
-              : (isDark ? Colors.white70 : Colors.black87),
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          color:
+              isSelected ? themeColor : (isDark ? Colors.white : Colors.black),
+          fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
