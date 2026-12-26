@@ -3,6 +3,8 @@ import 'package:intl/intl.dart';
 import 'package:get/get.dart';
 import '../../../core/controllers/app_controller.dart';
 import '../../../core/constants/app_constants.dart';
+// Gene - Dec, 26, 2026: show per-book chapter reading progress indicators on BooksPage
+import '../../../core/services/reading_progress_service.dart';
 import '../../home/widgets/continue_reading_card.dart';
 import '../models/book_model.dart';
 import '../services/bible_service.dart';
@@ -174,7 +176,13 @@ class _BooksPageState extends State<BooksPage> {
         final book = displayBooks[index];
 
         return Obx(() {
+          appController.readingProgressTick.value;
           final isSelected = appController.bookSelected.value == book.key;
+          final readChapters =
+              ReadingProgressService.readCountForBook(book.key);
+          final totalChapters =
+              ReadingProgressService.canonicalBookChapters[book.key] ?? 1;
+          final readRatio = (readChapters / totalChapters).clamp(0.0, 1.0);
           // The book name follows the reading font size; the chapter/verse
           // count deliberately does not, so the counts stay a quiet caption
           // however large the titles get.
@@ -233,6 +241,20 @@ class _BooksPageState extends State<BooksPage> {
                                     ?.withValues(alpha: 0.75),
                           ),
                         ),
+                        if (readChapters > 0) ...[
+                          const SizedBox(height: 5),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(2),
+                            child: LinearProgressIndicator(
+                              value: readRatio,
+                              minHeight: 3,
+                              backgroundColor: Theme.of(context)
+                                  .primaryColor
+                                  .withValues(alpha: 0.14),
+                              color: Theme.of(context).primaryColor,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

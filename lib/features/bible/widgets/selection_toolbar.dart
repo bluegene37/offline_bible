@@ -4,9 +4,13 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../core/controllers/app_controller.dart';
 import '../../../core/theme/app_colors.dart';
+// Gene - Dec, 26, 2026: import compact formatter, translation compare sheet, and verse card studio
+import '../../../core/utils/text_utils.dart';
 import '../controllers/bible_controller.dart';
 import '../../notes/widgets/note_editor_sheet.dart';
+import 'compare_sheet.dart';
 import 'cross_reference_sheet.dart';
+import 'verse_card_sheet.dart';
 
 class SelectionToolbar extends StatelessWidget {
   const SelectionToolbar({super.key});
@@ -160,6 +164,29 @@ class SelectionToolbar extends StatelessWidget {
               CrossReferenceSheet.show(context, keys.first);
             },
           ),
+          // Gene - Dec, 26, 2026: add Compare Translations and Share Verse Card actions to selection toolbar
+          _buildActionButton(
+            context,
+            icon: Icons.compare_arrows_rounded,
+            label: 'Compare',
+            onTap: () {
+              HapticFeedback.selectionClick();
+              final keys = controller.textUnderline.toList();
+              if (keys.isEmpty) return;
+              CompareSheet.show(context, keys);
+            },
+          ),
+          _buildActionButton(
+            context,
+            icon: Icons.image_outlined,
+            label: 'Card',
+            onTap: () {
+              HapticFeedback.selectionClick();
+              final keys = controller.textUnderline.toList();
+              if (keys.isEmpty) return;
+              _openVerseCard(context, keys, controller, bibleController);
+            },
+          ),
           _buildActionButton(
             context,
             icon: Icons.copy_rounded,
@@ -309,6 +336,34 @@ class SelectionToolbar extends StatelessWidget {
     Get.bottomSheet(
       NoteEditorSheet(verseKeys: selectedVerses),
       isScrollControlled: true,
+    );
+  }
+
+  // Gene - Dec, 26, 2026: open the offline verse image card studio for selected verses
+  void _openVerseCard(
+    BuildContext context,
+    List<String> selectedKeys,
+    AppController appController,
+    BibleController bibleController,
+  ) {
+    final selectedSet = selectedKeys.toSet();
+    final matched = bibleController.currentVerses
+        .where((v) => selectedSet.contains(v.verseKey))
+        .toList();
+    if (matched.isEmpty) return;
+    final body = matched.map((v) => v.text.trim()).join(' ');
+    final ref = TextUtils.formatVerseKeysCompact(
+      matched.map((v) => v.verseKey).toList(),
+    );
+    VerseCardSheet.show(
+      context,
+      verseText: body,
+      reference: ref.isNotEmpty
+          ? ref
+          : '${appController.bookSelected.value} ${appController.selectedChapter.value}',
+      versionLabel: appController.bibleVersion.value == 'basicenglish'
+          ? 'BBE'
+          : appController.bibleVersion.value,
     );
   }
 }

@@ -54,6 +54,12 @@ class AppColors {
   static const Color paperLight = Color(0xFFFBF9F4);
   static const Color paperDark = Color(0xFF121212);
 
+  // Gene - Dec, 26, 2026: add warm sepia parchment and pure black OLED reader surfaces
+  static const Color paperSepia = Color(0xFFF4ECD8);
+  static const Color inkSepia = Color(0xFF2B2118);
+  static const Color paperOled = Color(0xFF000000);
+  static const Color inkOled = Color(0xFFF2F2F2);
+
   // Colors used for surface backgrounds
   static const Color lightSurface = Color(0xFFF9FAFB);
   static const Color darkSurface = Color(0xFF121212);

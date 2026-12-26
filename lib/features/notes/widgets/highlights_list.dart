@@ -46,16 +46,108 @@ class HighlightsList extends StatelessWidget {
           );
         }
 
-        return ListView.builder(
-          physics: const BouncingScrollPhysics(),
-          itemCount: controller.highlights.length,
-          itemBuilder: (context, index) {
-            final highlight = controller.highlights[index];
-            final highlightKey = highlight['id'] as String;
+        // Gene - Dec, 26, 2026: add highlight color swatch filter bar and text search
+        // return ListView.builder(
+        //   physics: const BouncingScrollPhysics(),
+        //   itemCount: controller.highlights.length,
+        //   itemBuilder: (context, index) {
+        //     final highlight = controller.highlights[index];
+        //     final highlightKey = highlight['id'] as String;
+        //
+        //     return _buildHighlightCard(
+        //         highlight, highlightKey, appController, notesController);
+        //   },
+        // );
+        final filtered = controller.filteredHighlights;
+        final activeColor = controller.selectedHighlightColor.value;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        final countsByColor = <int, int>{};
+        for (final h in controller.highlights) {
+          final raw = h['color'];
+          final idx = raw is int ? raw : 0;
+          countsByColor[idx] = (countsByColor[idx] ?? 0) + 1;
+        }
 
-            return _buildHighlightCard(
-                highlight, highlightKey, appController, notesController);
-          },
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'Filter highlights...',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  isDense: true,
+                  filled: true,
+                  fillColor: isDark ? Colors.white10 : Colors.grey.shade100,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                onChanged: controller.setHighlightQuery,
+              ),
+            ),
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text('All (${controller.highlights.length})'),
+                      selected: activeColor == null,
+                      onSelected: (_) =>
+                          controller.setHighlightColorFilter(null),
+                    ),
+                  ),
+                  for (var i = 0; i < AppColors.highlightColors.length; i++)
+                    if ((countsByColor[i] ?? 0) > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          avatar: Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: AppColors.highlightColors[i],
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.black26),
+                            ),
+                          ),
+                          label: Text(
+                            '${AppColors.highlightColorNames[i]} (${countsByColor[i]})',
+                          ),
+                          selected: activeColor == i,
+                          onSelected: (_) =>
+                              controller.setHighlightColorFilter(i),
+                        ),
+                      ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: filtered.isEmpty
+                  ? Center(
+                      child: Text(
+                        'No matching highlights.',
+                        style: TextStyle(color: Colors.grey.shade600),
+                      ),
+                    )
+                  : ListView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final highlight = filtered[index];
+                        final highlightKey = highlight['id'] as String;
+
+                        return _buildHighlightCard(highlight, highlightKey,
+                            appController, notesController);
+                      },
+                    ),
+            ),
+          ],
         );
       },
     );

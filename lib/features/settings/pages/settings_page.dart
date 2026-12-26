@@ -11,6 +11,10 @@ import '../../bible/services/bible_service.dart';
 // Gene - Dec, 3, 2026: Share 365-day Verse of the Day list with native widgets
 import '../../bible/services/verse_of_the_day_service.dart';
 import '../../bible/services/version_service.dart';
+// Gene - Dec, 26, 2026: link Verse Card studio, Audio Settings sheet, and Backup & Restore sheet from Settings
+import '../../bible/widgets/audio_settings_sheet.dart';
+import '../../bible/widgets/verse_card_sheet.dart';
+import '../widgets/backup_restore_sheet.dart';
 import '../widgets/font_picker.dart';
 import '../../../core/widgets/color_picker.dart';
 import '../widgets/font_preview.dart';
@@ -31,7 +35,7 @@ class SettingsPage extends StatelessWidget {
             children: [
               _buildVerseOfTheDayCard(controller, isDark),
               _buildSectionHeader(context, 'Library', controller),
-              _buildLibrarySection(controller),
+              _buildLibrarySection(context, controller),
               _buildSectionHeader(context, 'Bible', controller),
               _buildVersionSection(controller),
               _buildSectionHeader(context, 'Reading', controller),
@@ -39,7 +43,7 @@ class SettingsPage extends StatelessWidget {
               _buildSectionHeader(context, 'Appearance', controller),
               _buildAppearanceSection(controller, context),
               _buildSectionHeader(context, 'General', controller),
-              _buildGeneralSection(controller),
+              _buildGeneralSection(context, controller),
               _buildSectionHeader(context, 'About', controller),
               // Gene - Dec, 8, 2026: pass controller so About links use the active accent color
               // _buildAppInfoSection(),
@@ -266,6 +270,25 @@ class SettingsPage extends StatelessWidget {
                               },
                       ),
                     ),
+                    // Gene - Dec, 26, 2026: open Verse Card Studio directly from Verse of the Day
+                    Builder(
+                      builder: (cardContext) => IconButton(
+                        icon: const Icon(Icons.image_outlined, size: 20),
+                        tooltip: 'Create verse card',
+                        onPressed: verseText == null
+                            ? null
+                            : () => VerseCardSheet.show(
+                                  cardContext,
+                                  verseText: verseText,
+                                  reference: label,
+                                  versionLabel:
+                                      appController.bibleVersion.value ==
+                                              'basicenglish'
+                                          ? 'BBE'
+                                          : appController.bibleVersion.value,
+                                ),
+                      ),
+                    ),
                     TextButton.icon(
                       onPressed: () => appController.navigateToVerse(
                           book, chapter, verseNumber),
@@ -285,7 +308,9 @@ class SettingsPage extends StatelessWidget {
     });
   }
 
-  Widget _buildLibrarySection(AppController controller) {
+  // Gene - Dec, 26, 2026: add Backup & Restore entry to Library section
+  // Widget _buildLibrarySection(AppController controller) {
+  Widget _buildLibrarySection(BuildContext context, AppController controller) {
     return Column(
       children: [
         ListTile(
@@ -297,6 +322,7 @@ class SettingsPage extends StatelessWidget {
         ListTile(
           leading: const Icon(Icons.calendar_month_outlined),
           title: const Text('Reading Plans'),
+          subtitle: const Text('Plans, streaks and chapter progress'),
           onTap: () => controller.navigateToPage(AppConstants.plansPageIndex),
         ),
         // Gene - Dec, 20, 2026: add Bible Trivia entry under Library
@@ -305,6 +331,13 @@ class SettingsPage extends StatelessWidget {
           title: const Text('Bible Trivia'),
           subtitle: const Text('Longest verse, records and Bible facts'),
           onTap: () => controller.navigateToPage(AppConstants.triviaPageIndex),
+        ),
+        ListTile(
+          leading: const Icon(Icons.backup_outlined),
+          title: const Text('Backup & Restore'),
+          subtitle:
+              const Text('Export or import notes, highlights and progress'),
+          onTap: () => BackupRestoreSheet.show(context),
         ),
       ],
     );
@@ -413,6 +446,14 @@ class SettingsPage extends StatelessWidget {
             onChanged: (value) => controller.updateLineHeight(value),
           ),
         ),
+        // Gene - Dec, 26, 2026: expose Paragraph Mode toggle in Reading settings
+        Obx(() => SwitchListTile(
+              title: const Text('Paragraph Mode'),
+              subtitle: const Text('Read chapters as flowing prose paragraphs'),
+              value: controller.paragraphMode.value,
+              activeThumbColor: controller.activeThemeColor,
+              onChanged: controller.toggleParagraphMode,
+            )),
       ],
     );
   }
@@ -539,17 +580,75 @@ class SettingsPage extends StatelessWidget {
             ],
           ),
         ),
+        // Gene - Dec, 26, 2026: expose Reading Surface presets (Default, Sepia, OLED) in Appearance settings
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Reading Surface'),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: Obx(() => SegmentedButton<String>(
+                      style: const ButtonStyle(
+                        padding: WidgetStatePropertyAll(
+                          EdgeInsets.symmetric(horizontal: 6),
+                        ),
+                      ),
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: 'default',
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Default'),
+                          ),
+                        ),
+                        ButtonSegment(
+                          value: 'sepia',
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Sepia'),
+                          ),
+                        ),
+                        ButtonSegment(
+                          value: 'oled',
+                          label: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('OLED'),
+                          ),
+                        ),
+                      ],
+                      selected: {controller.readerSurface.value},
+                      onSelectionChanged: (sel) =>
+                          controller.setReaderSurface(sel.first),
+                    )),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  Widget _buildGeneralSection(AppController controller) {
+  // Gene - Dec, 26, 2026: add Audio & Sleep Timer settings row under General
+  // Widget _buildGeneralSection(AppController controller) {
+  Widget _buildGeneralSection(BuildContext context, AppController controller) {
     return GetBuilder<AppController>(
       builder: (controller) {
         final isKjv =
             controller.bibleVersion.value == AppConstants.defaultBibleVersion;
         return Column(
           children: [
+            ListTile(
+              leading: const Icon(Icons.graphic_eq_rounded),
+              title: const Text('Audio & Sleep Timer'),
+              subtitle:
+                  const Text('Speed, pitch, voice, and chapter auto-play'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => AudioSettingsSheet.show(context),
+            ),
             SwitchListTile(
               title: const Text('Words of Christ in red'),
               subtitle: Text(isKjv

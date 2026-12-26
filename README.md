@@ -35,25 +35,31 @@
 - **Background & Lock-Screen Playback**: Seamless playback controls via Android foreground media service and iOS audio session.
 <!-- Gene - Dec, 25, 2026: align feature details with shipped audio speeds, 8 highlight colors, trivia quiz, widgets, and Auto/Light/Dark themes -->
 <!-- - **Adjustable Speed**: Fine-tune reading speed from `0.5x` up to `2.0x`. -->
-- **Adjustable Speed**: Choose reading speed between `0.75x`, `1.0x`, `1.25x`, and `1.5x`.
+<!-- Gene - Dec, 26, 2026: document 0.5x-2.0x audio speeds, pitch/voice controls, sleep timer, and chapter auto-advance -->
+<!-- - **Adjustable Speed**: Choose reading speed between `0.75x`, `1.0x`, `1.25x`, and `1.5x`. -->
+- **Full Playback Controls**: Choose speeds from `0.5x` to `2.0x`, adjust voice pitch, pick device voices, set a sleep timer (10 to 60 min or end of chapter), and auto-advance across chapters.
 
 ### 📝 Deep Study & Annotation Suite
 <!-- Gene - Dec, 25, 2026: match the 8 shipped highlight colors -->
 <!-- - **Multi-Color Highlights**: Mark verses in vivid colors (Yellow, Green, Blue, Pink, Orange) stored persistently. -->
-- **Multi-Color Highlights**: Mark verses in 8 pastel colors (Yellow, Mint, Sky, Peach, Lavender, Rose, Jade, Cyan) stored locally.
-- **Verse Notes**: Create rich, formatted study notes linked to single verses or multi-verse passages.
-- **Instant Bookmarks**: Pin passages to quickly return to your study point.
+- **Multi-Color Highlights**: Mark verses in 8 pastel colors (Yellow, Mint, Sky, Peach, Lavender, Rose, Jade, Cyan) stored locally, with color and text filters.
+- **Tagged Verse Notes**: Write study notes linked to single or multi-verse passages, organize with custom tags, and jump back or share anytime.
+- **Instant Bookmarks**: Pin and search passages to quickly return to your study point.
+- **Translation Comparison**: View selected verses across all installed offline translations side by side with word-difference highlighting.
+- **Shareable Verse Cards**: Render offline Scripture image cards in 6 styles and 3 aspect ratios using your chosen reading font.
+- **Offline Backup & Restore**: Export your notes, highlights, bookmarks, reading plans, and progress as plain JSON and merge or restore anytime.
 - **Red-Letter Edition**: Spoken words of Jesus Christ rendered in distinguished red text.
-- **Cross-Reference Navigation**: Integrated scripture cross-reference index connecting related passages.
+- **Cross-Reference Navigation**: Integrated scripture cross-reference index connecting related passages, with one-tap "Back to" passage history.
 
 ### 🔍 Lightning-Fast Search
-- **Instant Keyword Search**: Search across 31,102 verses in milliseconds.
-- **Scope Filters**: Narrow queries to the Old Testament, New Testament, or the entire Bible.
+- **Instant Keyword & Phrase Search**: Inverted offline word index supports multi-word queries, exact `"phrases"`, `-exclusions`, and whole-word matching.
+- **Direct Reference Jump**: Type `John 3:16`, `1 Cor 13:4-7`, or `Ps 23` to jump straight to the passage with a live preview.
+- **Scope & Book Filters**: Filter by All, Old Testament, New Testament, Current Book, and per-book match chips.
 - **Search History**: Instant access to recent queries with one-tap clearing.
 
-### 📅 Reading Plans & Verse of the Day
-- **Structured Devotional Plans**: Built-in reading schedules for Proverbs, Psalms, Gospel of John, and Epistles.
-- **Daily Progress Tracking**: Visual check-offs and completion metrics.
+### 📅 Reading Plans, Streaks & Verse of the Day
+- **8 Built-in & Custom Plans**: Structured schedules across Proverbs, Psalms, John, Romans, Acts, the Gospels, and Epistles, plus a custom book plan builder.
+- **Reading Streaks & Progress**: Mark chapters read, track daily reading streaks, view 14-day activity, and monitor Old/New Testament completion across all 1,189 chapters.
 <!-- Gene - Dec, 25, 2026: document shipped Verse of the Day widgets and Bible Trivia & Quiz, and match actual theme modes -->
 <!-- - **Verse of the Day**: Curated daily inspiration with one-tap copy and social share.
 
@@ -61,13 +67,13 @@
 - **10 Bundled Fonts**: Carefully selected reading typefaces (Atkinson Hyperlegible, EB Garamond, Lato, Literata, Lora, Merriweather, OpenDyslexic, Open Sans, Quattrocento, Raleway).
 - **Themes**: Pure Black (OLED battery saver), Dark, Light, Warm Sepia, and Midnight.
 - **Reading Controls**: Adjustable font scale, line spacing, and continuous scroll or chapter pagination. -->
-- **Verse of the Day & Home Screen Widgets**: 365-day daily verse rotation with one-tap copy, share, and Android/iOS home screen widgets.
-- **Bible Trivia & Offline Quiz**: Live translation stats, records, fun facts, and 1,100+ offline multiple-choice quiz questions linked to Scripture.
+- **Verse of the Day & Home Screen Widgets**: 365-day daily verse rotation with copy, share, image card studio, and Android/iOS home screen widgets.
+- **Bible Trivia & Offline Quiz**: Live translation stats, records, fun facts, and 1,100+ offline questions across Endless, 10-Question Sprint (with missed-question review), and Timed Blitz modes.
 
 ### Typography & Theming
 - **10 Bundled Fonts**: Atkinson Hyperlegible, EB Garamond, Lato, Literata, Lora, Merriweather, OpenDyslexic, Open Sans, Quattrocento, and Raleway.
-- **Themes**: Auto (system), Light, and Dark modes paired with 12 accent color themes.
-- **Reading Controls**: Adjustable font size (13 to 30 pt), line spacing (1.2 to 2.0), and keep-screen-on toggle.
+- **Themes & Reading Surfaces**: Auto (system), Light, and Dark modes paired with 12 accent themes plus Default, Warm Sepia, and OLED Black reader surfaces.
+- **Reading Controls**: Verse-by-verse or continuous Paragraph mode, cross-book chapter navigation, 3-step Book/Chapter/Verse quick picker with recent history, desktop keyboard shortcuts, font size (13 to 30 pt), line spacing (1.2 to 2.0), and keep-screen-on toggle.
 
 ### 🌐 Optional Translation Manager
 - Download additional public-domain translations on-demand via the getbible API.

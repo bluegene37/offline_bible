@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+// Gene - Dec, 26, 2026: support keyboard navigation on desktop, web, and iPad keyboards
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../core/controllers/app_controller.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../bible/controllers/bible_controller.dart';
 import '../../navigation/widgets/bottom_navigation.dart';
 import '../../bible/pages/bible_page.dart';
 import '../../bible/pages/books_page.dart';
@@ -27,18 +30,74 @@ class HomePage extends StatelessWidget {
     return Obx(() {
       final int currentIndex = appController.globalIndex.value;
 
-      return Scaffold(
-        appBar: _buildAppBar(appController, context, currentIndex),
-        body: SafeArea(child: _getCurrentPage(currentIndex)),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-        floatingActionButton: _shouldShowFloatingButton(appController)
-            ? const FloatingNavigation()
-            : null,
-        bottomNavigationBar: BottomNavigation(
-          onTabSelected: (index) => appController.navigateToPage(index),
+      // Gene - Dec, 26, 2026: wire desktop/tablet keyboard shortcuts without intercepting text inputs
+      // return Scaffold(
+      //   appBar: _buildAppBar(appController, context, currentIndex),
+      //   body: SafeArea(child: _getCurrentPage(currentIndex)),
+      //   floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      //   floatingActionButton: _shouldShowFloatingButton(appController)
+      //       ? const FloatingNavigation()
+      //       : null,
+      //   bottomNavigationBar: BottomNavigation(
+      //     onTabSelected: (index) => appController.navigateToPage(index),
+      //   ),
+      // );
+      return CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.arrowRight): () {
+            if (_isEditingText() ||
+                appController.globalIndex.value !=
+                    AppConstants.biblePageIndex) {
+              return;
+            }
+            if (Get.isRegistered<BibleController>()) {
+              Get.find<BibleController>().navigateToNextChapter();
+            }
+          },
+          const SingleActivator(LogicalKeyboardKey.arrowLeft): () {
+            if (_isEditingText() ||
+                appController.globalIndex.value !=
+                    AppConstants.biblePageIndex) {
+              return;
+            }
+            if (Get.isRegistered<BibleController>()) {
+              Get.find<BibleController>().navigateToPreviousChapter();
+            }
+          },
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            if (appController.textUnderline.isNotEmpty) {
+              appController.clearTextSelection();
+            }
+          },
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () {
+            appController.navigateToPage(AppConstants.searchPageIndex);
+          },
+          const SingleActivator(LogicalKeyboardKey.keyK, control: true): () {
+            appController.navigateToPage(AppConstants.searchPageIndex);
+          },
+        },
+        child: Scaffold(
+          appBar: _buildAppBar(appController, context, currentIndex),
+          body: SafeArea(child: _getCurrentPage(currentIndex)),
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
+          floatingActionButton: _shouldShowFloatingButton(appController)
+              ? const FloatingNavigation()
+              : null,
+          bottomNavigationBar: BottomNavigation(
+            onTabSelected: (index) => appController.navigateToPage(index),
+          ),
         ),
       );
     });
+  }
+
+  static bool _isEditingText() {
+    final primaryFocus = FocusManager.instance.primaryFocus;
+    final ctx = primaryFocus?.context;
+    if (ctx == null) return false;
+    return ctx.widget is EditableText ||
+        ctx.findAncestorWidgetOfExactType<EditableText>() != null;
   }
 
   PreferredSizeWidget _buildAppBar(

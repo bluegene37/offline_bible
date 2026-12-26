@@ -14,6 +14,11 @@ class NotesController extends GetxController {
   final RxList<Map<String, dynamic>> bookmarks = <Map<String, dynamic>>[].obs;
   final RxList<Map<String, dynamic>> filteredNotes =
       <Map<String, dynamic>>[].obs;
+  // Gene - Dec, 26, 2026: support note tag filter, highlight color/text filters, and bookmark search
+  final RxString selectedNoteTag = ''.obs;
+  final RxnInt selectedHighlightColor = RxnInt();
+  final RxString highlightQuery = ''.obs;
+  final RxString bookmarkQuery = ''.obs;
 
   /// verseKey -> noteId index rebuilt on every load, so verse tiles can
   /// check for notes in O(1) instead of scanning the whole notes box.
@@ -66,6 +71,57 @@ class NotesController extends GetxController {
     return version.toUpperCase();
   }
 
+  // Gene - Dec, 26, 2026: read optional tags stored on a note cleanly
+  static List<String> tagsOfNote(Map<String, dynamic> note) {
+    final raw = note['tags'];
+    if (raw is List) {
+      return raw
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList(growable: false);
+    }
+    return const <String>[];
+  }
+
+  List<String> get allNoteTags {
+    final tagSet = <String>{};
+    for (final note in notes) {
+      tagSet.addAll(tagsOfNote(note));
+    }
+    return tagSet.toList()..sort();
+  }
+
+  List<Map<String, dynamic>> get filteredHighlights {
+    final colorFilter = selectedHighlightColor.value;
+    final query = highlightQuery.value.trim().toLowerCase();
+    return highlights.where((h) {
+      if (colorFilter != null) {
+        final raw = h['color'];
+        final idx = raw is int ? raw : 0;
+        if (idx != colorFilter) return false;
+      }
+      if (query.isNotEmpty) {
+        final text = h['text']?.toString().toLowerCase() ?? '';
+        final id = h['id']?.toString().toLowerCase() ?? '';
+        if (!text.contains(query) && !id.contains(query)) return false;
+      }
+      return true;
+    }).toList(growable: false);
+  }
+
+  List<Map<String, dynamic>> get filteredBookmarks {
+    final query = bookmarkQuery.value.trim().toLowerCase();
+    if (query.isEmpty) return bookmarks;
+    return bookmarks.where((b) {
+      final text = b['text']?.toString().toLowerCase() ?? '';
+      final book = b['book']?.toString().toLowerCase() ?? '';
+      final chapter = b['chapter']?.toString() ?? '';
+      final verse = b['verse']?.toString() ?? '';
+      final ref = '$book $chapter:$verse';
+      return text.contains(query) || ref.contains(query);
+    }).toList(growable: false);
+  }
+
   @override
   void onInit() {
     super.onInit();
@@ -115,7 +171,9 @@ class NotesController extends GetxController {
     // Gene - Dec, 25, 2026: keep active notes search filter applied after editing or deleting a note
     // filteredNotes.value = notes;
     // update();
-    if (searchController.text.trim().isNotEmpty) {
+    // Gene - Dec, 26, 2026: keep active text and tag filters applied after reload
+    if (searchController.text.trim().isNotEmpty ||
+        selectedNoteTag.value.isNotEmpty) {
       filterNotes(searchController.text);
     } else {
       filteredNotes.value = notes;
@@ -197,20 +255,67 @@ class NotesController extends GetxController {
     }
   }
 
+  // Gene - Dec, 26, 2026: filter notes by text, reference, and active tag chip
+  // void filterNotes(String query) {
+  //   if (query.trim().isEmpty) {
+  //     filteredNotes.value = notes;
+  //     update();
+  //     return;
+  //   }
+  //
+  //   final lowerQuery = query.toLowerCase();
+  //   filteredNotes.value = notes.where((note) {
+  //     final noteText = note['notes']?.toString().toLowerCase() ?? '';
+  //     final bookText = TextUtils.cleanNotesText(note['book']?.toString() ?? '')
+  //         .toLowerCase();
+  //     return noteText.contains(lowerQuery) || bookText.contains(lowerQuery);
+  //   }).toList();
+  //   update();
+  // }
   void filterNotes(String query) {
-    if (query.trim().isEmpty) {
+    final lowerQuery = query.trim().toLowerCase();
+    final activeTag = selectedNoteTag.value;
+    if (lowerQuery.isEmpty && activeTag.isEmpty) {
       filteredNotes.value = notes;
       update();
       return;
     }
 
-    final lowerQuery = query.toLowerCase();
     filteredNotes.value = notes.where((note) {
+      final tags = tagsOfNote(note);
+      if (activeTag.isNotEmpty && !tags.contains(activeTag)) {
+        return false;
+      }
+      if (lowerQuery.isEmpty) return true;
       final noteText = note['notes']?.toString().toLowerCase() ?? '';
       final bookText = TextUtils.cleanNotesText(note['book']?.toString() ?? '')
           .toLowerCase();
-      return noteText.contains(lowerQuery) || bookText.contains(lowerQuery);
+      final tagMatch = tags.any((t) => t.toLowerCase().contains(lowerQuery));
+      return noteText.contains(lowerQuery) ||
+          bookText.contains(lowerQuery) ||
+          tagMatch;
     }).toList();
+    update();
+  }
+
+  void setNoteTagFilter(String tag) {
+    selectedNoteTag.value = selectedNoteTag.value == tag ? '' : tag;
+    filterNotes(searchController.text);
+  }
+
+  void setHighlightColorFilter(int? colorIndex) {
+    selectedHighlightColor.value =
+        selectedHighlightColor.value == colorIndex ? null : colorIndex;
+    update();
+  }
+
+  void setHighlightQuery(String query) {
+    highlightQuery.value = query;
+    update();
+  }
+
+  void setBookmarkQuery(String query) {
+    bookmarkQuery.value = query;
     update();
   }
 
@@ -230,11 +335,37 @@ class NotesController extends GetxController {
     loadBookmarks();
   }
 
-  void updateNote(String noteId, String newNotes) {
+  // Gene - Dec, 26, 2026: persist optional note tags when updating an existing note
+  // void updateNote(String noteId, String newNotes) {
+  //   final existingNote = StorageService.notesBox.get(noteId);
+  //   if (existingNote != null) {
+  //     existingNote['notes'] = newNotes;
+  //     existingNote['stamp'] = du.DateUtils.timestampNow();
+  //     StorageService.notesBox.put(noteId, existingNote);
+  //     loadNotes();
+  //   }
+  // }
+  void updateNote(
+    String noteId,
+    String newNotes, {
+    List<String>? tags,
+  }) {
     final existingNote = StorageService.notesBox.get(noteId);
     if (existingNote != null) {
       existingNote['notes'] = newNotes;
       existingNote['stamp'] = du.DateUtils.timestampNow();
+      if (tags != null) {
+        final cleanTags = tags
+            .map((t) => t.trim())
+            .where((t) => t.isNotEmpty)
+            .toSet()
+            .toList();
+        if (cleanTags.isEmpty) {
+          existingNote.remove('tags');
+        } else {
+          existingNote['tags'] = cleanTags;
+        }
+      }
       StorageService.notesBox.put(noteId, existingNote);
       loadNotes();
     }

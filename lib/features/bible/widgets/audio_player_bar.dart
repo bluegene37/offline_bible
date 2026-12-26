@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/controllers/app_controller.dart';
 import '../controllers/bible_controller.dart';
+// Gene - Dec, 26, 2026: open audio settings and sleep timer sheet from the audio bar
+import 'audio_settings_sheet.dart';
 
 class AudioPlayerBar extends StatelessWidget {
   const AudioPlayerBar({super.key});
@@ -19,8 +21,11 @@ class AudioPlayerBar extends StatelessWidget {
       final totalVerses = bibleController.currentVerses.length;
       final isDarkMode = Theme.of(context).brightness == Brightness.dark;
       final accentColor = appController.activeThemeColor;
+      final sleepSeconds = bibleController.sleepTimerRemainingSeconds.value;
 
-      if (!isPlaying && !isPaused && activeVerseIdx < 0) {
+      // Gene - Dec, 26, 2026: hide audio bar while verse selection toolbar is open so the two bars never overlap
+      if ((!isPlaying && !isPaused && activeVerseIdx < 0) ||
+          appController.textUnderline.isNotEmpty) {
         return const SizedBox.shrink();
       }
 
@@ -232,11 +237,15 @@ class AudioPlayerBar extends StatelessWidget {
                       bibleController.setAudioRate(speed);
                     },
                     itemBuilder: (context) => const [
+                      // Gene - Dec, 26, 2026: support full 0.5x to 2.0x speed presets
+                      PopupMenuItem(value: 0.2, child: Text('0.5x Speed')),
                       PopupMenuItem(value: 0.3, child: Text('0.75x Speed')),
                       PopupMenuItem(
                           value: 0.5, child: Text('1.0x Speed (Normal)')),
                       PopupMenuItem(value: 0.6, child: Text('1.25x Speed')),
                       PopupMenuItem(value: 0.7, child: Text('1.5x Speed')),
+                      PopupMenuItem(value: 0.8, child: Text('1.75x Speed')),
+                      PopupMenuItem(value: 0.9, child: Text('2.0x Speed')),
                     ],
                     child: ConstrainedBox(
                       constraints:
@@ -304,6 +313,38 @@ class AudioPlayerBar extends StatelessWidget {
                     onPressed: bibleController.stopAudio,
                   );
 
+                  // Gene - Dec, 26, 2026: add sleep timer and audio options button
+                  final audioOptionsButton = IconButton(
+                    tooltip: sleepSeconds != 0
+                        ? 'Sleep timer: ${AudioSettingsSheet.formatSleepTimer(sleepSeconds)}'
+                        : 'Audio settings and sleep timer',
+                    icon: sleepSeconds != 0
+                        ? Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: accentColor.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              AudioSettingsSheet.formatSleepTimer(sleepSeconds),
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: accentColor,
+                              ),
+                            ),
+                          )
+                        : Icon(
+                            Icons.bedtime_outlined,
+                            size: 20,
+                            color: isDarkMode
+                                ? Colors.grey.shade300
+                                : Colors.grey.shade700,
+                          ),
+                    onPressed: () => AudioSettingsSheet.show(context),
+                  );
+
                   if (compact) {
                     return Column(
                       mainAxisSize: MainAxisSize.min,
@@ -313,6 +354,7 @@ class AudioPlayerBar extends StatelessWidget {
                             statusIcon,
                             const SizedBox(width: 10),
                             Expanded(child: infoColumn),
+                            audioOptionsButton,
                             stopButton,
                           ],
                         ),
@@ -338,6 +380,7 @@ class AudioPlayerBar extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(child: infoColumn),
                       speedButton,
+                      audioOptionsButton,
                       prevButton,
                       playPauseButton,
                       nextButton,
@@ -353,10 +396,20 @@ class AudioPlayerBar extends StatelessWidget {
     });
   }
 
+  // Gene - Dec, 26, 2026: format all 0.5x to 2.0x speech rates accurately
+  // String _formatSpeed(double rate) {
+  //   if (rate <= 0.35) return '0.75';
+  //   if (rate <= 0.55) return '1.0';
+  //   if (rate <= 0.65) return '1.25';
+  //   return '1.5';
+  // }
   String _formatSpeed(double rate) {
+    if (rate <= 0.25) return '0.5';
     if (rate <= 0.35) return '0.75';
     if (rate <= 0.55) return '1.0';
     if (rate <= 0.65) return '1.25';
-    return '1.5';
+    if (rate <= 0.75) return '1.5';
+    if (rate <= 0.85) return '1.75';
+    return '2.0';
   }
 }

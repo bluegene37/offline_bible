@@ -3,6 +3,9 @@ import 'package:get/get.dart';
 import '../../../core/controllers/app_controller.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/services/reading_plan_service.dart';
+// Gene - Dec, 26, 2026: import reading progress service for streak and Bible completion dashboard
+import '../../../core/services/reading_progress_service.dart';
+import '../../../core/utils/ui_utils.dart';
 
 class ReadingPlansPage extends StatefulWidget {
   const ReadingPlansPage({super.key});
@@ -20,6 +23,18 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
 
     // The detail view is state rather than a route, so the system back button
     // would otherwise leave the app instead of returning to the plan list.
+    // Gene - Dec, 26, 2026: paint opaque theme surface behind ReadingPlansPage so WCAG contrast checks see the real page background even standalone
+    // return PopScope(
+    //   canPop: _selectedPlan == null,
+    //   onPopInvokedWithResult: (didPop, _) {
+    //     if (!didPop && _selectedPlan != null) {
+    //       setState(() => _selectedPlan = null);
+    //     }
+    //   },
+    //   child: _selectedPlan == null
+    //       ? _buildPlansList(appController)
+    //       : _buildPlanDetail(_selectedPlan!, appController),
+    // );
     return PopScope(
       canPop: _selectedPlan == null,
       onPopInvokedWithResult: (didPop, _) {
@@ -27,15 +42,21 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
           setState(() => _selectedPlan = null);
         }
       },
-      child: _selectedPlan == null
-          ? _buildPlansList(appController)
-          : _buildPlanDetail(_selectedPlan!, appController),
+      child: Material(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: _selectedPlan == null
+            ? _buildPlansList(appController)
+            : _buildPlanDetail(_selectedPlan!, appController),
+      ),
     );
   }
 
   Widget _buildPlansList(AppController appController) {
     final isDarkMode = appController.themeMode.value;
     final primaryColor = appController.activeThemeColor;
+    // Gene - Dec, 26, 2026: include reading streak dashboard, custom plans, and plan creator
+    final progress = ReadingProgressService.snapshot();
+    final plans = ReadingPlanService.allPlans;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -45,15 +66,16 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
             Icon(Icons.calendar_month_rounded, color: primaryColor, size: 28),
             const SizedBox(width: 10),
             // Gene - Dec, 25, 2026: wrap title in Expanded so large Dynamic Type scales do not overflow
-            // const Text(
-            //   'Bible Reading Plans',
-            //   style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-            // ),
             const Expanded(
               child: Text(
                 'Bible Reading Plans',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
+            ),
+            IconButton(
+              icon: Icon(Icons.add_circle_outline_rounded, color: primaryColor),
+              tooltip: 'Create custom reading plan',
+              onPressed: () => _showCreatePlanDialog(context, appController),
             ),
           ],
         ),
@@ -62,11 +84,13 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
           'Daily scripture journeys to deepen your faith and build consistent reading habits.',
           style: TextStyle(
             fontSize: 14,
-            color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade600,
+            color: isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700,
           ),
         ),
-        const SizedBox(height: 20),
-        ...ReadingPlanService.availablePlans.map((plan) {
+        const SizedBox(height: 16),
+        _buildReadingJourneyCard(progress, primaryColor, isDarkMode),
+        const SizedBox(height: 18),
+        ...plans.map((plan) {
           final progress = plan.progressPercentage;
           final completedDaysCount = plan.getCompletedDays().length;
 
@@ -88,63 +112,57 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Gene - Dec, 25, 2026: use Wrap on category badge and progress count so narrow/scaled layouts never collide
-                    // Row(
-                    //   children: [
-                    //     Container(
-                    //       padding: const EdgeInsets.symmetric(
-                    //           horizontal: 10, vertical: 4),
-                    //       decoration: BoxDecoration(
-                    //         color: primaryColor.withValues(alpha: 0.15),
-                    //         borderRadius: BorderRadius.circular(12),
-                    //       ),
-                    //       child: Text(
-                    //         plan.category.toUpperCase(),
-                    //         style: TextStyle(
-                    //           fontSize: 11,
-                    //           fontWeight: FontWeight.bold,
-                    //           color: primaryColor,
-                    //         ),
-                    //       ),
-                    //     ),
-                    //     const Spacer(),
-                    //     Text(
-                    //       '$completedDaysCount / ${plan.totalDays} Days',
-                    //       style: const TextStyle(
-                    //         fontSize: 12,
-                    //         fontWeight: FontWeight.w600,
-                    //       ),
-                    //     ),
-                    //   ],
-                    // ),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                    Row(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: primaryColor.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            plan.category.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: primaryColor,
-                            ),
+                        Expanded(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: primaryColor.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  plan.category.toUpperCase(),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: primaryColor,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '$completedDaysCount / ${plan.totalDays} Days',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        Text(
-                          '$completedDaysCount / ${plan.totalDays} Days',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
+                        if (plan.isCustom)
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 20),
+                            tooltip: 'Delete custom plan',
+                            onPressed: () {
+                              UiUtils.showConfirmationDialog(
+                                title: 'Delete Plan?',
+                                content:
+                                    'Remove "${plan.title}" and its progress?',
+                                onConfirm: () async {
+                                  await ReadingPlanService.deleteCustomPlan(
+                                      plan.id);
+                                  if (mounted) setState(() {});
+                                },
+                              );
+                            },
                           ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -162,7 +180,7 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
                         fontSize: 13,
                         color: isDarkMode
                             ? Colors.grey.shade400
-                            : Colors.grey.shade600,
+                            : Colors.grey.shade700,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -181,6 +199,209 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
         }),
       ],
     );
+  }
+
+  Widget _buildReadingJourneyCard(
+    ReadingProgressSnapshot progress,
+    Color primaryColor,
+    bool isDarkMode,
+  ) {
+    final pct = (progress.overallProgress * 100).toStringAsFixed(1);
+    final muted = isDarkMode ? Colors.grey.shade400 : Colors.grey.shade700;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: 1,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.local_fire_department_rounded,
+                        color: primaryColor, size: 22),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${progress.currentStreak} day streak',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  'Best: ${progress.longestStreak}d',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: muted,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Bible Read: ${progress.totalChaptersRead} / ${ReadingProgressService.totalBibleChapters} chapters ($pct%)',
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: progress.overallProgress,
+              backgroundColor: primaryColor.withValues(alpha: 0.14),
+              color: primaryColor,
+              minHeight: 7,
+              borderRadius: BorderRadius.circular(4),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 14,
+              runSpacing: 4,
+              children: [
+                Text(
+                  'OT: ${progress.oldTestamentRead}/${ReadingProgressService.oldTestamentChapters}',
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+                Text(
+                  'NT: ${progress.newTestamentRead}/${ReadingProgressService.newTestamentChapters}',
+                  style: TextStyle(fontSize: 12, color: muted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Last 14 days',
+              style: TextStyle(fontSize: 11.5, color: muted),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: progress.recentDays.map((day) {
+                return Tooltip(
+                  message:
+                      '${ReadingProgressService.dateKey(day.date)}: ${day.active ? 'Read' : 'No activity'}',
+                  child: Container(
+                    width: 14,
+                    height: 14,
+                    decoration: BoxDecoration(
+                      color: day.active
+                          ? primaryColor
+                          : (isDarkMode ? Colors.white12 : Colors.black12),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                );
+              }).toList(growable: false),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCreatePlanDialog(
+    BuildContext context,
+    AppController appController,
+  ) async {
+    String selectedBook = ReadingProgressService.canonicalBooks.first;
+    int chaptersPerDay = 1;
+    final titleController = TextEditingController();
+
+    final created = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final totalCh =
+              ReadingProgressService.canonicalBookChapters[selectedBook] ?? 1;
+          final estimatedDays = (totalCh / chaptersPerDay).ceil();
+
+          return AlertDialog(
+            title: const Text('New Reading Plan'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedBook,
+                    decoration: const InputDecoration(
+                      labelText: 'Book',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: ReadingProgressService.canonicalBooks
+                        .map((b) => DropdownMenuItem(value: b, child: Text(b)))
+                        .toList(growable: false),
+                    onChanged: (val) {
+                      if (val != null) {
+                        setDialogState(() => selectedBook = val);
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                      'Chapters per day: $chaptersPerDay ($estimatedDays days)'),
+                  Slider(
+                    value: chaptersPerDay.toDouble(),
+                    min: 1,
+                    max: 10,
+                    divisions: 9,
+                    label: '$chaptersPerDay',
+                    onChanged: (v) =>
+                        setDialogState(() => chaptersPerDay = v.round()),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: titleController,
+                    decoration: InputDecoration(
+                      labelText: 'Plan name (optional)',
+                      hintText: '$selectedBook in $estimatedDays Days',
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Create'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    if (created == true) {
+      await ReadingPlanService.createCustomBookPlan(
+        book: selectedBook,
+        chaptersPerDay: chaptersPerDay,
+        title: titleController.text,
+      );
+      if (mounted) setState(() {});
+    }
+    titleController.dispose();
   }
 
   Widget _buildPlanDetail(ReadingPlan plan, AppController appController) {
@@ -280,6 +501,14 @@ class _ReadingPlansPageState extends State<ReadingPlansPage> {
                     ),
                   ),
                   onTap: () {
+                    // Gene - Dec, 26, 2026: carry active plan day into reader so user can mark day done inline
+                    appController.setActivePlanDay(
+                      planId: plan.id,
+                      planTitle: plan.title,
+                      dayNumber: day.day,
+                      book: day.book,
+                      chapter: day.chapter,
+                    );
                     appController.updateBookSelection(day.book, day.chapter);
                     appController.navigateToPage(AppConstants.biblePageIndex);
                   },

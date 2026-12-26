@@ -23,6 +23,9 @@ class BibleAudioHandler extends BaseAudioHandler {
   /// Fired on every play/pause/stop transition.
   void Function(TtsState state)? onStateChanged;
 
+  // Gene - Dec, 26, 2026: notify controller when a chapter finishes naturally for auto-advance or sleep timer
+  void Function()? onChapterCompleted;
+
   int get currentIndex => _index;
 
   /// Loads a chapter without starting playback.
@@ -52,6 +55,10 @@ class BibleAudioHandler extends BaseAudioHandler {
       onStateChanged: (state) {
         _publishState();
         onStateChanged?.call(state);
+      },
+      // Gene - Dec, 26, 2026: forward natural end-of-chapter event to BibleController
+      onChapterCompleted: () {
+        onChapterCompleted?.call();
       },
     );
     _publishState();

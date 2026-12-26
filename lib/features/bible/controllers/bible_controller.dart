@@ -1,9 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart' hide DateUtils;
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:get/get.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import '../../../core/controllers/app_controller.dart';
+// Gene - Dec, 26, 2026: import reading progress service to log recent passages
+import '../../../core/services/reading_progress_service.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/services/bible_audio_handler.dart';
 import '../../../core/services/tts_service.dart';
@@ -38,6 +41,15 @@ class BibleController extends GetxController {
   final RxBool isAudioPaused = false.obs;
   final RxInt activeAudioVerseIndex = (-1).obs;
   final RxDouble audioSpeechRate = 0.5.obs;
+  // Gene - Dec, 26, 2026: add audio pitch, auto-advance chapter, voice selection, sleep timer, scroll progress, and passage return stack
+  final RxDouble audioPitch = 1.0.obs;
+  final RxBool audioAutoAdvance = true.obs;
+  final RxString audioVoiceName = ''.obs;
+  final RxInt sleepTimerRemainingSeconds = 0.obs;
+  Timer? _sleepTimer;
+  final RxDouble chapterScrollProgress = 0.0.obs;
+  final List<ChapterLocation> _returnStack = <ChapterLocation>[];
+  final Rxn<ChapterLocation> returnPassage = Rxn<ChapterLocation>();
 
   int? pendingScrollVerseIndex;
 
@@ -48,6 +60,22 @@ class BibleController extends GetxController {
     final savedRate = StorageService.getSetting('audioSpeechRate', 0.5);
     audioSpeechRate.value = savedRate;
     TtsService().setRate(savedRate);
+
+    final savedPitch = StorageService.getSetting('audioPitch', 1.0);
+    audioPitch.value = savedPitch;
+    TtsService().setPitch(savedPitch);
+
+    audioAutoAdvance.value =
+        StorageService.getSetting('audioAutoAdvance', true);
+    final savedVoiceName = StorageService.getSetting('audioVoiceName', '');
+    final savedVoiceLocale = StorageService.getSetting('audioVoiceLocale', '');
+    audioVoiceName.value = savedVoiceName;
+    if (savedVoiceName.isNotEmpty && savedVoiceLocale.isNotEmpty) {
+      TtsService().setVoice({
+        'name': savedVoiceName,
+        'locale': savedVoiceLocale,
+      });
+    }
 
     // Playback can also be driven from the lock screen or a headset button,
     // so the reader mirrors the handler rather than owning the state.
@@ -62,10 +90,12 @@ class BibleController extends GetxController {
       if (state == TtsState.stopped) activeAudioVerseIndex.value = -1;
       update();
     };
+    _audio.onChapterCompleted = _handleChapterAudioCompleted;
   }
 
   @override
   void onClose() {
+    _cancelSleepTimer();
     stopAudio();
     notesController.dispose();
     super.onClose();
@@ -74,6 +104,7 @@ class BibleController extends GetxController {
   void _resetScrollControllers() {
     itemScrollController = ItemScrollController();
     itemPositionsListener = ItemPositionsListener.create();
+    chapterScrollProgress.value = 0.0;
     _setupScrollListener();
     update();
   }
@@ -81,10 +112,123 @@ class BibleController extends GetxController {
   void _setupScrollListener() {
     itemPositionsListener.itemPositions.addListener(() {
       final positions = itemPositionsListener.itemPositions.value;
-      if (positions.isNotEmpty) {
-        // Navigation button hiding logic removed to keep it always visible
+      if (positions.isNotEmpty && currentVerses.isNotEmpty) {
+        // Gene - Dec, 26, 2026: compute chapter reading scroll progress from visible verse indices
+        var maxVisibleIndex = 0;
+        for (final pos in positions) {
+          if (pos.index > maxVisibleIndex) {
+            maxVisibleIndex = pos.index;
+          }
+        }
+        final denom = currentVerses.length > 1 ? currentVerses.length - 1 : 1;
+        final nextProgress = (maxVisibleIndex / denom).clamp(0.0, 1.0);
+        if ((nextProgress - chapterScrollProgress.value).abs() >= 0.01) {
+          chapterScrollProgress.value = nextProgress;
+        }
       }
     });
+  }
+
+  void recordReturnPassage(String book, int chapter) {
+    if (book.isEmpty || chapter <= 0) return;
+    final entry = ChapterLocation(book, chapter);
+    _returnStack.add(entry);
+    if (_returnStack.length > 25) {
+      _returnStack.removeAt(0);
+    }
+    returnPassage.value = entry;
+  }
+
+  Future<void> goBackToReturnPassage() async {
+    if (_returnStack.isEmpty) {
+      returnPassage.value = null;
+      return;
+    }
+    final target = _returnStack.removeLast();
+    returnPassage.value = _returnStack.isEmpty ? null : _returnStack.last;
+    await loadChapter(target.book, target.chapter);
+  }
+
+  void dismissReturnPassage() {
+    _returnStack.clear();
+    returnPassage.value = null;
+  }
+
+  void _cancelSleepTimer() {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+  }
+
+  // Minutes: 0 = off, -1 = end of current chapter, >0 = countdown in minutes.
+  void setSleepTimerMinutes(int minutes) {
+    _cancelSleepTimer();
+    if (minutes == 0) {
+      sleepTimerRemainingSeconds.value = 0;
+      update();
+      return;
+    }
+    if (minutes < 0) {
+      sleepTimerRemainingSeconds.value = -1;
+      update();
+      return;
+    }
+    sleepTimerRemainingSeconds.value = minutes * 60;
+    _sleepTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final remaining = sleepTimerRemainingSeconds.value;
+      if (remaining <= 1) {
+        timer.cancel();
+        _sleepTimer = null;
+        sleepTimerRemainingSeconds.value = 0;
+        stopAudio();
+      } else {
+        sleepTimerRemainingSeconds.value = remaining - 1;
+      }
+    });
+    update();
+  }
+
+  Future<void> _handleChapterAudioCompleted() async {
+    if (sleepTimerRemainingSeconds.value == -1) {
+      sleepTimerRemainingSeconds.value = 0;
+      update();
+      return;
+    }
+    if (!audioAutoAdvance.value) return;
+    final next = nextChapterLocation;
+    if (next == null) return;
+    await loadChapter(next.book, next.chapter);
+    if (currentVerses.isNotEmpty) {
+      await startChapterAudio(startIndex: 0);
+    }
+  }
+
+  Future<void> setAudioPitch(double pitch) async {
+    final clamped = pitch.clamp(0.7, 1.3);
+    audioPitch.value = clamped;
+    StorageService.setSetting('audioPitch', clamped);
+    await TtsService().setPitch(clamped);
+    update();
+  }
+
+  void setAudioAutoAdvance(bool enabled) {
+    audioAutoAdvance.value = enabled;
+    StorageService.setSetting('audioAutoAdvance', enabled);
+    update();
+  }
+
+  Future<void> setAudioVoice(Map<String, String>? voice) async {
+    if (voice == null) {
+      audioVoiceName.value = '';
+      StorageService.setSetting('audioVoiceName', '');
+      StorageService.setSetting('audioVoiceLocale', '');
+      await TtsService().setVoice(null);
+    } else {
+      audioVoiceName.value = voice['name'] ?? '';
+      StorageService.setSetting('audioVoiceName', voice['name'] ?? '');
+      StorageService.setSetting('audioVoiceLocale', voice['locale'] ?? '');
+      await TtsService().setVoice(voice);
+    }
+    update();
   }
 
   // Audio. All of it goes through the media session so the lock screen,
@@ -108,6 +252,10 @@ class BibleController extends GetxController {
   Future<void> resumeAudio() => _audio.play();
 
   Future<void> stopAudio() async {
+    _cancelSleepTimer();
+    if (sleepTimerRemainingSeconds.value != 0) {
+      sleepTimerRemainingSeconds.value = 0;
+    }
     await _audio.stop();
     isAudioPlaying.value = false;
     isAudioPaused.value = false;
@@ -194,6 +342,8 @@ class BibleController extends GetxController {
       if (loadSeq != _chapterLoadSeq) return;
       currentVerses.value = verses;
       appController.updateBookSelection(book, chapter);
+      // Gene - Dec, 26, 2026: record visited chapter in recent passage history
+      unawaited(ReadingProgressService.recordRecentPassage(book, chapter));
       _publishChapterToAudio();
     } catch (e) {
       if (loadSeq == _chapterLoadSeq) {
@@ -240,7 +390,13 @@ class BibleController extends GetxController {
     update();
   }
 
-  Future<void> searchVerses(String query, {String scope = 'All'}) async {
+  // Gene - Dec, 26, 2026: support whole-word mode and current-book scope in verse search
+  // Future<void> searchVerses(String query, {String scope = 'All'}) async {
+  Future<void> searchVerses(
+    String query, {
+    String scope = 'All',
+    bool wholeWordsOnly = false,
+  }) async {
     final requestSeq = ++_searchRequestSeq;
     if (query.trim().isEmpty) {
       isSearching.value = false;
@@ -254,7 +410,13 @@ class BibleController extends GetxController {
       // isLoading.value = true;
       isSearching.value = true;
       update();
-      final results = await _bibleService.searchVerses(query, scope: scope);
+      // final results = await _bibleService.searchVerses(query, scope: scope);
+      final results = await _bibleService.searchVerses(
+        query,
+        scope: scope,
+        currentBook: appController.bookSelected.value,
+        wholeWordsOnly: wholeWordsOnly,
+      );
       if (requestSeq != _searchRequestSeq) return;
       searchResults.value = results;
 
@@ -286,17 +448,42 @@ class BibleController extends GetxController {
     }
   }
 
+  // Gene - Dec, 26, 2026: allow prev/next navigation to cross book boundaries from Genesis 1 through Revelation 22
+  // void navigateToNextChapter() {
+  //   if (appController.selectedChapter.value < appController.lastChapter) {
+  //     final nextChapter = appController.selectedChapter.value + 1;
+  //     loadChapter(appController.bookSelected.value, nextChapter);
+  //   }
+  // }
+  //
+  // void navigateToPreviousChapter() {
+  //   if (appController.selectedChapter.value > 1) {
+  //     final prevChapter = appController.selectedChapter.value - 1;
+  //     loadChapter(appController.bookSelected.value, prevChapter);
+  //   }
+  // }
+  ChapterLocation? get nextChapterLocation => BibleService.nextChapterOf(
+        appController.bookSelected.value,
+        appController.selectedChapter.value,
+      );
+
+  ChapterLocation? get previousChapterLocation =>
+      BibleService.previousChapterOf(
+        appController.bookSelected.value,
+        appController.selectedChapter.value,
+      );
+
   void navigateToNextChapter() {
-    if (appController.selectedChapter.value < appController.lastChapter) {
-      final nextChapter = appController.selectedChapter.value + 1;
-      loadChapter(appController.bookSelected.value, nextChapter);
+    final next = nextChapterLocation;
+    if (next != null) {
+      loadChapter(next.book, next.chapter);
     }
   }
 
   void navigateToPreviousChapter() {
-    if (appController.selectedChapter.value > 1) {
-      final prevChapter = appController.selectedChapter.value - 1;
-      loadChapter(appController.bookSelected.value, prevChapter);
+    final prev = previousChapterLocation;
+    if (prev != null) {
+      loadChapter(prev.book, prev.chapter);
     }
   }
 
@@ -340,9 +527,17 @@ class BibleController extends GetxController {
     appController.update();
   }
 
-  void saveNotes(List<String> verseKeys, String notes) {
+  // Gene - Dec, 26, 2026: store optional note tags while staying backwards-compatible with existing callers
+  // void saveNotes(List<String> verseKeys, String notes) {
+  void saveNotes(
+    List<String> verseKeys,
+    String notes, {
+    List<String> tags = const <String>[],
+  }) {
     final timestamp = DateUtils.timestampNow();
     final noteId = DateUtils.generateUniqueId();
+    final cleanTags =
+        tags.map((t) => t.trim()).where((t) => t.isNotEmpty).toSet().toList();
 
     final noteData = {
       // 'verses' is the canonical reference list; 'book' keeps the legacy
@@ -356,6 +551,7 @@ class BibleController extends GetxController {
       // labelled every note with whatever version happened to be loaded, so
       // switching translations silently relabelled the whole history.
       'version': appController.bibleVersion.value,
+      if (cleanTags.isNotEmpty) 'tags': cleanTags,
     };
 
     StorageService.notesBox.put(noteId, noteData);

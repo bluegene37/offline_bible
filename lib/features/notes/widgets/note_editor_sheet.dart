@@ -9,12 +9,15 @@ class NoteEditorSheet extends StatefulWidget {
   final List<String> verseKeys;
   final String? existingNoteId;
   final String? initialText;
+  // Gene - Dec, 26, 2026: support optional tags on study notes
+  final List<String> initialTags;
 
   const NoteEditorSheet({
     super.key,
     required this.verseKeys,
     this.existingNoteId,
     this.initialText,
+    this.initialTags = const <String>[],
   });
 
   @override
@@ -22,13 +25,23 @@ class NoteEditorSheet extends StatefulWidget {
 }
 
 class _NoteEditorSheetState extends State<NoteEditorSheet> {
+  static const List<String> _presetTags = <String>[
+    'Study',
+    'Prayer',
+    'Promise',
+    'Sermon',
+    'Question',
+  ];
+
   late TextEditingController _textController;
   final AppController _appController = Get.find<AppController>();
+  late List<String> _selectedTags;
 
   @override
   void initState() {
     super.initState();
     _textController = TextEditingController(text: widget.initialText);
+    _selectedTags = List<String>.from(widget.initialTags);
   }
 
   @override
@@ -90,17 +103,22 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            // Gene - Dec, 26, 2026: tighten outer sheet padding slightly so multiline editor keeps >200px room above keyboard with tag bar visible
+            // padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: Column(
               mainAxisSize: MainAxisSize.max,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildHeader(),
-                const SizedBox(height: 16),
+                const SizedBox(height: 6),
                 _buildVerseReference(),
-                const SizedBox(height: 16),
+                // Gene - Dec, 26, 2026: compact single-row tag selector keeps full editor height intact
+                const SizedBox(height: 6),
+                _buildTagsRow(),
+                const SizedBox(height: 6),
                 Expanded(child: _buildEditor()),
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
                 _buildActions(),
               ],
             ),
@@ -272,16 +290,107 @@ class _NoteEditorSheetState extends State<NoteEditorSheet> {
     }
   }
 
+  Widget _buildTagsRow() {
+    final allTags = <String>[
+      ..._presetTags,
+      ..._selectedTags.where((t) => !_presetTags.contains(t)),
+    ];
+    final accent = _appController.activeThemeColor;
+
+    return SizedBox(
+      height: 32,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final tag in allTags)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: FilterChip(
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+                label: Text(tag, style: const TextStyle(fontSize: 12)),
+                selected: _selectedTags.contains(tag),
+                selectedColor: accent.withValues(alpha: 0.2),
+                checkmarkColor: accent,
+                onSelected: (selected) {
+                  setState(() {
+                    if (selected) {
+                      if (!_selectedTags.contains(tag)) _selectedTags.add(tag);
+                    } else {
+                      _selectedTags.remove(tag);
+                    }
+                  });
+                },
+              ),
+            ),
+          ActionChip(
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            visualDensity: VisualDensity.compact,
+            avatar: const Icon(Icons.add, size: 15),
+            label: const Text('Tag', style: TextStyle(fontSize: 12)),
+            onPressed: _promptCustomTag,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _promptCustomTag() async {
+    final tagInput = TextEditingController();
+    final created = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Add Tag'),
+        content: TextField(
+          controller: tagInput,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration:
+              const InputDecoration(hintText: 'e.g. Grace, Apologetics'),
+          onSubmitted: (val) => Navigator.pop(ctx, val),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, tagInput.text),
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+    tagInput.dispose();
+    final clean = created?.trim() ?? '';
+    if (clean.isNotEmpty && mounted) {
+      setState(() {
+        if (!_selectedTags.contains(clean)) {
+          _selectedTags.add(clean);
+        }
+      });
+    }
+  }
+
   void _saveNote() {
     final text = _textController.text.trim();
     if (text.isEmpty) return;
 
+    // Gene - Dec, 26, 2026: save selected note tags alongside note body
     if (widget.existingNoteId != null) {
       // Update existing
-      Get.find<NotesController>().updateNote(widget.existingNoteId!, text);
+      Get.find<NotesController>().updateNote(
+        widget.existingNoteId!,
+        text,
+        tags: _selectedTags,
+      );
     } else {
       // Create new
-      Get.find<BibleController>().saveNotes(widget.verseKeys, text);
+      Get.find<BibleController>().saveNotes(
+        widget.verseKeys,
+        text,
+        tags: _selectedTags,
+      );
     }
     Get.back(); // Close sheet
   }

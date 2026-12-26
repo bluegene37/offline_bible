@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+// Gene - Dec, 26, 2026: allow sharing a study note directly from NotesList
+import 'package:share_plus/share_plus.dart';
 import '../../../core/controllers/app_controller.dart';
 import '../../../core/utils/text_utils.dart';
 import '../../../core/utils/date_utils.dart' as du;
@@ -19,6 +21,34 @@ class NotesList extends StatelessWidget {
     return Column(
       children: [
         _buildSearchBar(appController, notesController, context),
+        // Gene - Dec, 26, 2026: show tag filter row when notes carry tags
+        GetBuilder<NotesController>(
+          builder: (controller) {
+            final tags = controller.allNoteTags;
+            if (tags.isEmpty) return const SizedBox.shrink();
+            final activeTag = controller.selectedNoteTag.value;
+            final accent = appController.activeThemeColor;
+            return SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  for (final tag in tags)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(tag),
+                        selected: activeTag == tag,
+                        selectedColor: accent.withValues(alpha: 0.2),
+                        onSelected: (_) => controller.setNoteTagFilter(tag),
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
+        ),
         Expanded(
           child: GetBuilder<NotesController>(
             builder: (controller) {
@@ -88,8 +118,9 @@ class NotesList extends StatelessWidget {
 
   Widget _buildNoteCard(Map<String, dynamic> note, String noteId,
       AppController appController, NotesController notesController) {
-    final verseText =
-        TextUtils.formatVerseKeysCompact(NotesController.verseKeysOfNote(note));
+    final verseKeys = NotesController.verseKeysOfNote(note);
+    final verseText = TextUtils.formatVerseKeysCompact(verseKeys);
+    final tags = NotesController.tagsOfNote(note);
 
     return GetBuilder<AppController>(
       builder: (controller) {
@@ -98,6 +129,7 @@ class NotesList extends StatelessWidget {
         // For UI lists, standardizing on Black/White is usually better than the reader setting.
         final textColor = isDarkMode ? Colors.white : Colors.black87;
         final cardColor = isDarkMode ? Colors.grey[800] : null;
+        final accent = controller.activeThemeColor;
 
         return Card(
           color: cardColor,
@@ -134,6 +166,33 @@ class NotesList extends StatelessWidget {
                 ],
               ),
             ),
+            subtitle: tags.isEmpty
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: tags
+                          .map((t) => Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  '#$t',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: accent,
+                                  ),
+                                ),
+                              ))
+                          .toList(growable: false),
+                    ),
+                  ),
             trailing:
                 _buildPopupMenu(noteId, note, notesController, isDarkMode),
           ),
@@ -142,17 +201,47 @@ class NotesList extends StatelessWidget {
     );
   }
 
+  // Gene - Dec, 26, 2026: add Go to verse and Share actions to note menu
+  // Widget _buildPopupMenu(String noteId, Map<String, dynamic> note,
+  //     NotesController notesController, bool isDarkMode) {
+  //   return PopupMenuButton<String>(
+  //     icon:
+  //         Icon(Icons.more_vert, color: isDarkMode ? Colors.white : Colors.grey),
+  //     itemBuilder: (context) => [
+  //       const PopupMenuItem(value: 'edit', child: Text('Edit')),
+  //       const PopupMenuItem(value: 'delete', child: Text('Delete')),
+  //     ],
+  //     onSelected: (value) =>
+  //         _handleMenuAction(value, noteId, note, notesController),
+  //   );
+  // }
   Widget _buildPopupMenu(String noteId, Map<String, dynamic> note,
       NotesController notesController, bool isDarkMode) {
-    return PopupMenuButton<String>(
-      icon:
-          Icon(Icons.more_vert, color: isDarkMode ? Colors.white : Colors.grey),
-      itemBuilder: (context) => [
-        const PopupMenuItem(value: 'edit', child: Text('Edit')),
-        const PopupMenuItem(value: 'delete', child: Text('Delete')),
-      ],
-      onSelected: (value) =>
-          _handleMenuAction(value, noteId, note, notesController),
+    return Builder(
+      builder: (buttonContext) => PopupMenuButton<String>(
+        tooltip: 'Note options',
+        icon: Icon(Icons.more_vert,
+            color: isDarkMode ? Colors.white : Colors.grey.shade700),
+        itemBuilder: (context) => const [
+          PopupMenuItem(value: 'goto', child: Text('Go to verse')),
+          PopupMenuItem(value: 'edit', child: Text('Edit')),
+          PopupMenuItem(value: 'share', child: Text('Share')),
+          PopupMenuItem(value: 'delete', child: Text('Delete')),
+        ],
+        onSelected: (value) {
+          final box = buttonContext.findRenderObject() as RenderBox?;
+          final origin = box != null && box.hasSize
+              ? box.localToGlobal(Offset.zero) & box.size
+              : null;
+          _handleMenuAction(
+            value,
+            noteId,
+            note,
+            notesController,
+            sharePositionOrigin: origin,
+          );
+        },
+      ),
     );
   }
 
@@ -166,11 +255,40 @@ class NotesList extends StatelessWidget {
     FocusScope.of(context).unfocus();
   }
 
-  void _handleMenuAction(String action, String noteId,
-      Map<String, dynamic> note, NotesController notesController) {
+  void _handleMenuAction(
+    String action,
+    String noteId,
+    Map<String, dynamic> note,
+    NotesController notesController, {
+    Rect? sharePositionOrigin,
+  }) {
     switch (action) {
+      case 'goto':
+        final keys = NotesController.verseKeysOfNote(note);
+        if (keys.isNotEmpty) {
+          final parts = keys.first.split(':');
+          if (parts.length >= 3) {
+            final book = parts.sublist(0, parts.length - 2).join(':');
+            final chapter = int.tryParse(parts[parts.length - 2]) ?? 1;
+            final verse = int.tryParse(parts.last) ?? 1;
+            Get.find<AppController>().navigateToVerse(book, chapter, verse);
+          }
+        }
+        break;
       case 'edit':
         _showEditDialog(noteId, note, notesController);
+        break;
+      case 'share':
+        final ref = TextUtils.formatVerseKeysCompact(
+          NotesController.verseKeysOfNote(note),
+        );
+        final body = note['notes']?.toString() ?? '';
+        SharePlus.instance.share(
+          ShareParams(
+            text: '$ref\n\n$body',
+            sharePositionOrigin: sharePositionOrigin,
+          ),
+        );
         break;
       case 'delete':
         UiUtils.showConfirmationDialog(
@@ -189,6 +307,7 @@ class NotesList extends StatelessWidget {
         verseKeys: NotesController.verseKeysOfNote(note),
         existingNoteId: noteId,
         initialText: note['notes']?.toString(),
+        initialTags: NotesController.tagsOfNote(note),
       ),
       isScrollControlled: true,
     );

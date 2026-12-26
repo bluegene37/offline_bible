@@ -150,7 +150,10 @@ class VerseTile extends StatelessWidget {
                   // Gene - Dec, 25, 2026: raise verse number alpha to 0.68 for WCAG AA contrast on paper and dark highlights
                   // color: _getTextColor(context, hasHighlight)
                   //     .withValues(alpha: 0.5),
-                  color: _getTextColor(context, hasHighlight)
+                  // Gene - Dec, 26, 2026: read ink color from reader surface preset
+                  // color: _getTextColor(context, hasHighlight)
+                  //     .withValues(alpha: 0.68),
+                  color: _getTextColor(context, controller, hasHighlight)
                       .withValues(alpha: 0.68),
                   fontWeight: FontWeight.w600,
                 ),
@@ -165,13 +168,13 @@ class VerseTile extends StatelessWidget {
               fontFamily: controller.globalFont.value,
               fontSize: controller.fontSize.value,
               height: controller.lineHeight.value,
-              color: _getTextColor(context, hasHighlight),
+              color: _getTextColor(context, controller, hasHighlight),
               fontWeight: isAudioActive ? FontWeight.w500 : FontWeight.normal,
               decoration: isSelected ? TextDecoration.underline : null,
               decorationStyle: isSelected ? TextDecorationStyle.dashed : null,
               backgroundColor: isAudioActive
                   ? (controller.activeThemeColor.withValues(alpha: 0.15))
-                  : _getBackgroundColor(context, highlightIndex),
+                  : _getBackgroundColor(context, controller, highlightIndex),
             ),
           ),
         ],
@@ -203,9 +206,15 @@ class VerseTile extends StatelessWidget {
     //       ? AppColors.redLetterDark
     //       : AppColors.redLetterLight,
     // );
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Gene - Dec, 26, 2026: follow active reader surface brightness for red-letter contrast
+    // final isDark = Theme.of(context).brightness == Brightness.dark;
+    // final redStyle = baseStyle.copyWith(
+    //   color: isDark ? AppColors.redLetterDark : AppColors.redLetterLight,
+    // );
+    final isDarkSurface =
+        controller.readerIsDarkSurface(Theme.of(context).brightness);
     final redStyle = baseStyle.copyWith(
-      color: isDark ? AppColors.redLetterDark : AppColors.redLetterLight,
+      color: isDarkSurface ? AppColors.redLetterDark : AppColors.redLetterLight,
     );
 
     final out = <InlineSpan>[];
@@ -226,25 +235,46 @@ class VerseTile extends StatelessWidget {
     return out;
   }
 
-  Color _getTextColor(BuildContext context, bool hasHighlight) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    if (hasHighlight && !isDark) {
-      // Light mode paints the full pastel marker, so text must be dark.
+  // Gene - Dec, 26, 2026: use reader surface ink and brightness for sepia and OLED Black support
+  // Color _getTextColor(BuildContext context, bool hasHighlight) {
+  //   final isDark = Theme.of(context).brightness == Brightness.dark;
+  //   if (hasHighlight && !isDark) {
+  //     // Light mode paints the full pastel marker, so text must be dark.
+  //     return Colors.black;
+  //   }
+  //   return isDark ? Colors.white : Colors.black;
+  // }
+  //
+  // Color? _getBackgroundColor(BuildContext context, int? highlightIndex) {
+  //   if (highlightIndex == null) return null;
+  //
+  //   final color = AppColors.highlightColors[highlightIndex];
+  //
+  //   // Dark mode dims the marker to a tint so white text stays readable
+  //   // and the page doesn't glow.
+  //   return Theme.of(context).brightness == Brightness.dark
+  //       ? color.withValues(alpha: 0.30)
+  //       : color;
+  // }
+  Color _getTextColor(
+      BuildContext context, AppController controller, bool hasHighlight) {
+    final brightness = Theme.of(context).brightness;
+    final isDarkSurface = controller.readerIsDarkSurface(brightness);
+    if (hasHighlight && !isDarkSurface) {
       return Colors.black;
     }
-    return isDark ? Colors.white : Colors.black;
+    return controller.readerInkColor(brightness);
   }
 
-  Color? _getBackgroundColor(BuildContext context, int? highlightIndex) {
+  Color? _getBackgroundColor(
+      BuildContext context, AppController controller, int? highlightIndex) {
     if (highlightIndex == null) return null;
 
     final color = AppColors.highlightColors[highlightIndex];
+    final isDarkSurface =
+        controller.readerIsDarkSurface(Theme.of(context).brightness);
 
-    // Dark mode dims the marker to a tint so white text stays readable
-    // and the page doesn't glow.
-    return Theme.of(context).brightness == Brightness.dark
-        ? color.withValues(alpha: 0.30)
-        : color;
+    return isDarkSurface ? color.withValues(alpha: 0.30) : color;
   }
 
   Widget _buildNotesIcon(
@@ -267,9 +297,14 @@ class VerseTile extends StatelessWidget {
 
     Get.bottomSheet(
       NoteEditorSheet(
-        verseKeys: [verseKey],
+        verseKeys: NotesController.verseKeysOfNote(
+          Map<String, dynamic>.from(note as Map),
+        ),
         existingNoteId: noteId,
         initialText: note['notes']?.toString(),
+        initialTags: NotesController.tagsOfNote(
+          Map<String, dynamic>.from(note),
+        ),
       ),
       isScrollControlled: true,
     );

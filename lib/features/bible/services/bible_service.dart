@@ -7,12 +7,26 @@ import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../../../core/controllers/app_controller.dart';
+// Gene - Dec, 26, 2026: import reading progress book list and search index for cross-book nav and fast search
+import '../../../core/services/reading_progress_service.dart';
+import '../../search/services/bible_search_index.dart';
 import '../models/book_model.dart';
 import 'bible_data.dart';
 import 'version_service.dart';
 
+class ChapterLocation {
+  final String book;
+  final int chapter;
+
+  const ChapterLocation(this.book, this.chapter);
+
+  String get label => '$book $chapter';
+}
+
 class BibleService {
   static BibleData? _data;
+  // Gene - Dec, 26, 2026: cache inverted search index per loaded translation
+  static BibleSearchIndex? _searchIndex;
   static List<BookTitle> _bookTitles = [];
   static String _loadedVersion = '';
   static bool _initFailed = false;
@@ -69,6 +83,8 @@ class BibleService {
       // _data = await Isolate.run(
       //     () => BibleData.fromFlatJson(json.decode(rawJson) as List<dynamic>));
       _data = await compute(_parseBibleJson, rawJson);
+      // Gene - Dec, 26, 2026: clear search index when translation reloads so next query indexes the new text
+      _searchIndex = null;
       _loadedVersion = abbrev;
 
       if (_bookTitles.isEmpty) {
@@ -98,6 +114,44 @@ class BibleService {
       if (candidate.verse == verse) return candidate;
     }
     return null;
+  }
+
+  // Gene - Dec, 26, 2026: compute next and previous chapters across book boundaries
+  static List<String> get _orderedBookNames {
+    if (_bookTitles.isNotEmpty) {
+      return _bookTitles.map((b) => b.key).toList(growable: false);
+    }
+    return ReadingProgressService.canonicalBooks;
+  }
+
+  static int chapterCountForBook(String bookTitle) {
+    final data = _data;
+    if (data != null && data.chapterCounts.containsKey(bookTitle)) {
+      return data.chapterCount(bookTitle);
+    }
+    return ReadingProgressService.canonicalBookChapters[bookTitle] ?? 1;
+  }
+
+  static ChapterLocation? nextChapterOf(String bookTitle, int chapter) {
+    final totalInBook = chapterCountForBook(bookTitle);
+    if (chapter < totalInBook) {
+      return ChapterLocation(bookTitle, chapter + 1);
+    }
+    final books = _orderedBookNames;
+    final idx = books.indexOf(bookTitle);
+    if (idx < 0 || idx + 1 >= books.length) return null;
+    return ChapterLocation(books[idx + 1], 1);
+  }
+
+  static ChapterLocation? previousChapterOf(String bookTitle, int chapter) {
+    if (chapter > 1) {
+      return ChapterLocation(bookTitle, chapter - 1);
+    }
+    final books = _orderedBookNames;
+    final idx = books.indexOf(bookTitle);
+    if (idx <= 0) return null;
+    final prevBook = books[idx - 1];
+    return ChapterLocation(prevBook, chapterCountForBook(prevBook));
   }
 
   Future<List<Book>> getVerses(String bookTitle, int chapter) async {
@@ -141,17 +195,63 @@ class BibleService {
   /// instead of freezing for the length of the scan.
   static const int _searchChunkSize = 4000;
 
-  Future<List<Book>> searchVerses(String query, {String scope = 'All'}) async {
+  // Gene - Dec, 26, 2026: use inverted index for multi-word, phrase, exclusion, current-book, and whole-word searches
+  // Future<List<Book>> searchVerses(String query, {String scope = 'All'}) async {
+  //   final trimmed = query.trim();
+  //   if (trimmed.isEmpty) return [];
+  //   final data = await _requireData();
+  //
+  //   // A case-insensitive RegExp matches as fast as pre-lowercasing every verse
+  //   // but without retaining a second ~8MB copy of the whole Bible.
+  //   final matcher = RegExp(RegExp.escape(trimmed), caseSensitive: false);
+  //
+  //   Set<String>? allowedBooks;
+  //   if (scope != 'All') {
+  //     final testament = scope == 'Old Testament' ? 'old' : 'new';
+  //     allowedBooks = _bookTitles
+  //         .where((b) => b.testament == testament)
+  //         .map((b) => b.key)
+  //         .toSet();
+  //   }
+  //
+  //   final verses = data.verses;
+  //   final results = <Book>[];
+  //   for (var start = 0; start < verses.length; start += _searchChunkSize) {
+  //     final end = (start + _searchChunkSize).clamp(0, verses.length);
+  //     for (var i = start; i < end; i++) {
+  //       final verse = verses[i];
+  //       if (allowedBooks != null && !allowedBooks.contains(verse.book)) {
+  //         continue;
+  //       }
+  //       // Matching the book name only on its first verse gives searches like
+  //       // "Romans" a single jump-to-book result instead of every verse in it.
+  //       if (matcher.hasMatch(verse.text) ||
+  //           (verse.chapter == 1 &&
+  //               verse.verse == 1 &&
+  //               matcher.hasMatch(verse.book))) {
+  //         results.add(verse);
+  //       }
+  //     }
+  //     if (end < verses.length) await Future<void>.delayed(Duration.zero);
+  //   }
+  //   return results;
+  // }
+  Future<List<Book>> searchVerses(
+    String query, {
+    String scope = 'All',
+    String? currentBook,
+    bool wholeWordsOnly = false,
+  }) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return [];
     final data = await _requireData();
 
-    // A case-insensitive RegExp matches as fast as pre-lowercasing every verse
-    // but without retaining a second ~8MB copy of the whole Bible.
-    final matcher = RegExp(RegExp.escape(trimmed), caseSensitive: false);
-
     Set<String>? allowedBooks;
-    if (scope != 'All') {
+    if (scope == 'Current Book' &&
+        currentBook != null &&
+        currentBook.isNotEmpty) {
+      allowedBooks = {currentBook};
+    } else if (scope == 'Old Testament' || scope == 'New Testament') {
       final testament = scope == 'Old Testament' ? 'old' : 'new';
       allowedBooks = _bookTitles
           .where((b) => b.testament == testament)
@@ -159,6 +259,19 @@ class BibleService {
           .toSet();
     }
 
+    final parsed = ParsedSearchQuery.parse(trimmed);
+    if (parsed.isAdvanced || wholeWordsOnly) {
+      _searchIndex ??= BibleSearchIndex.build(data);
+      // Yield once so a loading indicator can paint before index query runs.
+      await Future<void>.delayed(Duration.zero);
+      return _searchIndex!.search(
+        trimmed,
+        allowedBooks: allowedBooks,
+        wholeWordsOnly: wholeWordsOnly,
+      );
+    }
+
+    final matcher = RegExp(RegExp.escape(trimmed), caseSensitive: false);
     final verses = data.verses;
     final results = <Book>[];
     for (var start = 0; start < verses.length; start += _searchChunkSize) {
@@ -168,8 +281,6 @@ class BibleService {
         if (allowedBooks != null && !allowedBooks.contains(verse.book)) {
           continue;
         }
-        // Matching the book name only on its first verse gives searches like
-        // "Romans" a single jump-to-book result instead of every verse in it.
         if (matcher.hasMatch(verse.text) ||
             (verse.chapter == 1 &&
                 verse.verse == 1 &&

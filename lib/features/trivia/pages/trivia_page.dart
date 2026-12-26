@@ -48,9 +48,24 @@ class TriviaPage extends StatefulWidget {
   State<TriviaPage> createState() => _TriviaPageState();
 }
 
+// Gene - Dec, 26, 2026: add Endless, 10-Question Sprint, and Timed Blitz quiz modes
+enum _QuizMode {
+  endless('Endless'),
+  sprint('10-Q Sprint'),
+  blitz('Timed Blitz');
+
+  final String label;
+  const _QuizMode(this.label);
+}
+
 class _TriviaPageState extends State<TriviaPage> {
   static const int _collapseThreshold = 180;
   static const String _bestStreakSettingKey = 'triviaQuizBestStreak';
+  static const String _bestSprintSettingKey = 'triviaQuizBestSprint';
+  static const String _lifetimeAnsweredKey = 'triviaQuizLifetimeAnswered';
+  static const String _lifetimeCorrectKey = 'triviaQuizLifetimeCorrect';
+  static const int _sprintLength = 10;
+  static const int _blitzSecondsPerQuestion = 15;
   static const List<String> _optionLabels = <String>['A', 'B', 'C', 'D'];
   static const List<TriviaCategory> _orderedSections = <TriviaCategory>[
     TriviaCategory.verses,
@@ -77,6 +92,16 @@ class _TriviaPageState extends State<TriviaPage> {
   int _quizCorrect = 0;
   int _quizStreak = 0;
   int _quizBestStreak = 0;
+  // Gene - Dec, 26, 2026: state for Sprint mode summary, Timed Blitz countdown, and lifetime quiz stats
+  _QuizMode _quizMode = _QuizMode.endless;
+  int _quizBestSprint = 0;
+  int _lifetimeAnswered = 0;
+  int _lifetimeCorrect = 0;
+  bool _sprintFinished = false;
+  final List<TriviaQuizQuestion> _missedQuestions = <TriviaQuizQuestion>[];
+  Timer? _blitzTimer;
+  int _blitzRemainingSeconds = _blitzSecondsPerQuestion;
+  bool _blitzTimedOut = false;
 
   @override
   void initState() {
@@ -84,7 +109,10 @@ class _TriviaPageState extends State<TriviaPage> {
     _quizRandom = widget.quizRandomSeed != null
         ? Random(widget.quizRandomSeed)
         : Random();
-    _quizBestStreak = _readBestStreak();
+    _quizBestStreak = _readIntSetting(_bestStreakSettingKey);
+    _quizBestSprint = _readIntSetting(_bestSprintSettingKey);
+    _lifetimeAnswered = _readIntSetting(_lifetimeAnsweredKey);
+    _lifetimeCorrect = _readIntSetting(_lifetimeCorrectKey);
     final seededQuestions = widget.initialQuizQuestions;
     if (seededQuestions != null) {
       _allQuizQuestions = seededQuestions;
@@ -95,22 +123,71 @@ class _TriviaPageState extends State<TriviaPage> {
     }
   }
 
-  int _readBestStreak() {
+  @override
+  void dispose() {
+    _blitzTimer?.cancel();
+    super.dispose();
+  }
+
+  int _readIntSetting(String key) {
     try {
-      final stored = StorageService.getSetting<int>(_bestStreakSettingKey, 0);
+      final stored = StorageService.getSetting<int>(key, 0);
       return stored < 0 ? 0 : stored;
     } catch (_) {
       return 0;
     }
   }
 
-  void _saveBestStreak(int value) {
+  void _saveIntSetting(String key, int value) {
     try {
-      unawaited(StorageService.setSetting<int>(_bestStreakSettingKey, value));
+      unawaited(StorageService.setSetting<int>(key, value));
     } catch (_) {
       // Ignore storage errors in headless contexts.
     }
   }
+
+  void _stopBlitzTimer() {
+    _blitzTimer?.cancel();
+    _blitzTimer = null;
+  }
+
+  void _startBlitzTimerIfNeeded() {
+    _stopBlitzTimer();
+    _blitzTimedOut = false;
+    _blitzRemainingSeconds = _blitzSecondsPerQuestion;
+    if (_quizMode != _QuizMode.blitz ||
+        _selectedCategory != TriviaCategory.quiz ||
+        _quizQueue.isEmpty ||
+        _selectedOptionIndex != null) {
+      return;
+    }
+    _blitzTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_blitzRemainingSeconds <= 1) {
+        timer.cancel();
+        _blitzTimer = null;
+        final question = _quizQueue[_quizCursor];
+        setState(() {
+          _blitzRemainingSeconds = 0;
+          _blitzTimedOut = true;
+          _selectedOptionIndex = -1;
+          _quizAnswered++;
+          _quizStreak = 0;
+          _lifetimeAnswered++;
+          _missedQuestions.add(question);
+        });
+        _saveIntSetting(_lifetimeAnsweredKey, _lifetimeAnswered);
+      } else {
+        setState(() => _blitzRemainingSeconds--);
+      }
+    });
+  }
+
+  int get _effectiveSprintTarget =>
+      _quizQueue.length < _sprintLength ? _quizQueue.length : _sprintLength;
 
   Future<void> _ensureQuizLoaded() async {
     if (_allQuizQuestions != null || _isLoadingQuiz) return;
@@ -159,26 +236,75 @@ class _TriviaPageState extends State<TriviaPage> {
     });
     if (category == TriviaCategory.quiz) {
       _ensureQuizLoaded();
+      _startBlitzTimerIfNeeded();
+    } else {
+      _stopBlitzTimer();
     }
+  }
+
+  void _selectQuizMode(_QuizMode mode) {
+    if (_quizMode == mode) return;
+    _stopBlitzTimer();
+    setState(() {
+      _quizMode = mode;
+      _quizAnswered = 0;
+      _quizCorrect = 0;
+      _quizStreak = 0;
+      _sprintFinished = false;
+      _missedQuestions.clear();
+      _rebuildQuizQueue();
+    });
+    _startBlitzTimerIfNeeded();
   }
 
   void _selectQuizFilter(QuizTestamentFilter filter) {
     if (_quizFilter == filter) return;
+    _stopBlitzTimer();
     setState(() {
       _quizFilter = filter;
+      _sprintFinished = false;
+      _missedQuestions.clear();
       _rebuildQuizQueue();
     });
+    _startBlitzTimerIfNeeded();
   }
 
+  // Gene - Dec, 26, 2026: stop blitz timer on answer, record lifetime accuracy, and collect missed questions for Sprint review
+  // void _answerQuestion(TriviaQuizQuestion question, int optionIndex) {
+  //   if (_selectedOptionIndex != null) return;
+  //   final isCorrect = optionIndex == question.answerIndex;
+  //   var nextBest = _quizBestStreak;
+  //   setState(() {
+  //     _selectedOptionIndex = optionIndex;
+  //     _quizAnswered++;
+  //     if (isCorrect) {
+  //       _quizCorrect++;
+  //       _quizStreak++;
+  //       if (_quizStreak > nextBest) {
+  //         nextBest = _quizStreak;
+  //         _quizBestStreak = nextBest;
+  //       }
+  //     } else {
+  //       _quizStreak = 0;
+  //     }
+  //   });
+  //   if (isCorrect && nextBest == _quizStreak) {
+  //     _saveBestStreak(nextBest);
+  //   }
+  // }
   void _answerQuestion(TriviaQuizQuestion question, int optionIndex) {
     if (_selectedOptionIndex != null) return;
+    _stopBlitzTimer();
     final isCorrect = optionIndex == question.answerIndex;
     var nextBest = _quizBestStreak;
     setState(() {
       _selectedOptionIndex = optionIndex;
+      _blitzTimedOut = false;
       _quizAnswered++;
+      _lifetimeAnswered++;
       if (isCorrect) {
         _quizCorrect++;
+        _lifetimeCorrect++;
         _quizStreak++;
         if (_quizStreak > nextBest) {
           nextBest = _quizStreak;
@@ -186,32 +312,71 @@ class _TriviaPageState extends State<TriviaPage> {
         }
       } else {
         _quizStreak = 0;
+        _missedQuestions.add(question);
       }
     });
-    if (isCorrect && nextBest == _quizStreak) {
-      _saveBestStreak(nextBest);
+    _saveIntSetting(_lifetimeAnsweredKey, _lifetimeAnswered);
+    if (isCorrect) {
+      _saveIntSetting(_lifetimeCorrectKey, _lifetimeCorrect);
+      if (nextBest == _quizStreak) {
+        _saveIntSetting(_bestStreakSettingKey, nextBest);
+      }
     }
   }
 
+  // Gene - Dec, 26, 2026: finish 10-Q Sprint with summary card and restart blitz timer for next question
+  // void _nextQuestion() {
+  //   if (_quizQueue.isEmpty) return;
+  //   setState(() {
+  //     if (_quizCursor + 1 < _quizQueue.length) {
+  //       _quizCursor++;
+  //       _selectedOptionIndex = null;
+  //     } else {
+  //       _rebuildQuizQueue();
+  //     }
+  //   });
+  // }
   void _nextQuestion() {
     if (_quizQueue.isEmpty) return;
+    if (_quizMode == _QuizMode.sprint &&
+        _quizAnswered >= _effectiveSprintTarget) {
+      var updatedBestSprint = false;
+      setState(() {
+        _sprintFinished = true;
+        if (_quizCorrect > _quizBestSprint) {
+          _quizBestSprint = _quizCorrect;
+          updatedBestSprint = true;
+        }
+      });
+      if (updatedBestSprint) {
+        _saveIntSetting(_bestSprintSettingKey, _quizBestSprint);
+      }
+      return;
+    }
     setState(() {
       if (_quizCursor + 1 < _quizQueue.length) {
         _quizCursor++;
         _selectedOptionIndex = null;
+        _blitzTimedOut = false;
       } else {
         _rebuildQuizQueue();
       }
     });
+    _startBlitzTimerIfNeeded();
   }
 
   void _resetQuizSession() {
+    _stopBlitzTimer();
     setState(() {
       _quizAnswered = 0;
       _quizCorrect = 0;
       _quizStreak = 0;
+      _sprintFinished = false;
+      _blitzTimedOut = false;
+      _missedQuestions.clear();
       _rebuildQuizQueue();
     });
+    _startBlitzTimerIfNeeded();
   }
 
   String? _lookupVersePreview(VerseReference ref) {
@@ -712,6 +877,30 @@ class _TriviaPageState extends State<TriviaPage> {
 
     final poolCount = _quizQueue.length;
     final widgets = <Widget>[
+      // Gene - Dec, 26, 2026: add Endless / 10-Q Sprint / Timed Blitz mode selector
+      SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<_QuizMode>(
+          showSelectedIcon: false,
+          style: const ButtonStyle(
+            padding: WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: 6),
+            ),
+          ),
+          segments: _QuizMode.values
+              .map((m) => ButtonSegment(
+                    value: m,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(m.label),
+                    ),
+                  ))
+              .toList(growable: false),
+          selected: {_quizMode},
+          onSelectionChanged: (sel) => _selectQuizMode(sel.first),
+        ),
+      ),
+      const SizedBox(height: 10),
       Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -800,6 +989,20 @@ class _TriviaPageState extends State<TriviaPage> {
       return widgets;
     }
 
+    // Gene - Dec, 26, 2026: render Sprint round summary with missed questions review
+    if (_quizMode == _QuizMode.sprint && _sprintFinished) {
+      widgets.add(
+        _buildSprintSummaryCard(
+          appController: appController,
+          accentColor: accentColor,
+          mutedColor: mutedColor,
+          cardColor: cardColor,
+          borderColor: borderColor,
+        ),
+      );
+      return widgets;
+    }
+
     final question = _quizQueue[_quizCursor];
     final selectedIndex = _selectedOptionIndex;
     final hasAnswered = selectedIndex != null;
@@ -852,7 +1055,9 @@ class _TriviaPageState extends State<TriviaPage> {
                           ),
                         ),
                         Text(
-                          'Q${_quizCursor + 1} of $poolCount',
+                          _quizMode == _QuizMode.sprint
+                              ? 'Q${_quizCursor + 1} of $_effectiveSprintTarget'
+                              : 'Q${_quizCursor + 1} of $poolCount',
                           style: TextStyle(
                             fontSize: 12,
                             color: mutedColor,
@@ -899,6 +1104,42 @@ class _TriviaPageState extends State<TriviaPage> {
                 ],
               ),
               const SizedBox(height: 10),
+              if (_quizMode == _QuizMode.blitz) ...[
+                Row(
+                  children: [
+                    Icon(
+                      Icons.timer_outlined,
+                      size: 16,
+                      color: _blitzRemainingSeconds <= 5
+                          ? wrongColor
+                          : accentColor,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      _blitzTimedOut
+                          ? 'Time is up'
+                          : '${_blitzRemainingSeconds}s remaining',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: _blitzRemainingSeconds <= 5
+                            ? wrongColor
+                            : accentColor,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: (_blitzRemainingSeconds / _blitzSecondsPerQuestion)
+                      .clamp(0.0, 1.0),
+                  color: _blitzRemainingSeconds <= 5 ? wrongColor : accentColor,
+                  backgroundColor: accentColor.withValues(alpha: 0.14),
+                  minHeight: 5,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                const SizedBox(height: 12),
+              ],
               Text(
                 question.question,
                 style: const TextStyle(
@@ -949,7 +1190,9 @@ class _TriviaPageState extends State<TriviaPage> {
                         Text(
                           selectedIndex == question.answerIndex
                               ? 'Correct - ${question.refLabel}'
-                              : 'Answer: ${question.correctAnswer} (${question.refLabel})',
+                              : (_blitzTimedOut
+                                  ? 'Time up - Answer: ${question.correctAnswer} (${question.refLabel})'
+                                  : 'Answer: ${question.correctAnswer} (${question.refLabel})'),
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.bold,
@@ -994,7 +1237,12 @@ class _TriviaPageState extends State<TriviaPage> {
                         ),
                         onPressed: _nextQuestion,
                         icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                        label: const Text('Next Question'),
+                        label: Text(
+                          _quizMode == _QuizMode.sprint &&
+                                  _quizAnswered >= _effectiveSprintTarget
+                              ? 'See Results'
+                              : 'Next Question',
+                        ),
                       ),
                     ],
                   ),
@@ -1097,6 +1345,111 @@ class _TriviaPageState extends State<TriviaPage> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSprintSummaryCard({
+    required AppController appController,
+    required Color accentColor,
+    required Color mutedColor,
+    required Color cardColor,
+    required Color borderColor,
+  }) {
+    final total = _effectiveSprintTarget > 0 ? _effectiveSprintTarget : 1;
+    final pct = ((_quizCorrect / total) * 100).round();
+    final lifetimePct = _lifetimeAnswered > 0
+        ? ((_lifetimeCorrect / _lifetimeAnswered) * 100).round()
+        : 0;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      color: cardColor,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: borderColor),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.emoji_events_rounded, color: accentColor, size: 28),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Sprint Complete',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'You scored $_quizCorrect out of $total ($pct%).',
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Best sprint: $_quizBestSprint/$total  |  Lifetime accuracy: $lifetimePct%',
+              style: TextStyle(fontSize: 13, color: mutedColor),
+            ),
+            if (_missedQuestions.isNotEmpty) ...[
+              const Divider(height: 24),
+              const Text(
+                'Review missed questions',
+                style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              ..._missedQuestions.map((q) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          q.question,
+                          style: const TextStyle(
+                              fontSize: 13.5, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 2),
+                        Wrap(
+                          spacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              'Answer: ${q.correctAnswer} (${q.refLabel})',
+                              style:
+                                  TextStyle(fontSize: 12.5, color: mutedColor),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  _openReference(appController, q.ref),
+                              child: const Text('Read Verse'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  )),
+            ],
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: accentColor),
+                  onPressed: _resetQuizSession,
+                  icon: const Icon(Icons.replay_rounded),
+                  label: const Text('Play Another Sprint'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

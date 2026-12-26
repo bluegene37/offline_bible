@@ -5,6 +5,8 @@ import '../constants/app_constants.dart';
 import '../services/error_reporter.dart';
 // Gene - Dec, 3, 2026: Import home widget service and shared daily verse model
 import '../services/home_widget_service.dart';
+// Gene - Dec, 26, 2026: import reading progress service to track chapters read and streaks
+import '../services/reading_progress_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_colors.dart';
 import 'dart:async';
@@ -45,6 +47,11 @@ class AppController extends GetxController {
   /// Words of Christ in red. Only meaningful for the bundled KJV, whose
   /// wording the ranges were derived against.
   final RxBool redLetterEnabled = true.obs;
+  // Gene - Dec, 26, 2026: add paragraph reading mode, reader surface presets, reading progress ticker, and active reading plan context
+  final RxBool paragraphMode = false.obs;
+  final RxString readerSurface = 'default'.obs;
+  final RxInt readingProgressTick = 0.obs;
+  final Rxn<Map<String, dynamic>> activePlanDay = Rxn<Map<String, dynamic>>();
   final RxString bibleVersion = AppConstants.defaultBibleVersion.obs;
   final RxBool isSwitchingVersion = false.obs;
 
@@ -285,6 +292,96 @@ class AppController extends GetxController {
         StorageService.getSetting('lineHeight', AppConstants.defaultLineHeight);
     keepScreenOn.value = StorageService.getSetting('keepScreenOn', false);
     redLetterEnabled.value = StorageService.getSetting('redLetter', true);
+    // Gene - Dec, 26, 2026: load paragraph mode and reader surface preferences
+    paragraphMode.value = StorageService.getSetting('paragraphMode', false);
+    final savedSurface = StorageService.getSetting('readerSurface', 'default');
+    readerSurface.value =
+        const {'default', 'sepia', 'oled'}.contains(savedSurface)
+            ? savedSurface
+            : 'default';
+  }
+
+  // Gene - Dec, 26, 2026: reload saved display preferences after backup restore
+  void reloadSettingsFromStorage() {
+    _loadSettings();
+    _deriveAccentColors();
+    if (keepScreenOn.value) {
+      WakelockPlus.enable();
+    } else {
+      WakelockPlus.disable();
+    }
+    notifyReadingProgressChanged();
+    update();
+  }
+
+  void notifyReadingProgressChanged() {
+    readingProgressTick.value++;
+    update();
+  }
+
+  void toggleParagraphMode(bool value) {
+    paragraphMode.value = value;
+    StorageService.setSetting('paragraphMode', value);
+    update();
+  }
+
+  void setReaderSurface(String surface) {
+    final normalized = const {'default', 'sepia', 'oled'}.contains(surface)
+        ? surface
+        : 'default';
+    readerSurface.value = normalized;
+    StorageService.setSetting('readerSurface', normalized);
+    update();
+  }
+
+  Color readerBackgroundColor(Brightness brightness) {
+    switch (readerSurface.value) {
+      case 'sepia':
+        return AppColors.paperSepia;
+      case 'oled':
+        return AppColors.paperOled;
+      default:
+        return brightness == Brightness.dark
+            ? AppColors.paperDark
+            : AppColors.paperLight;
+    }
+  }
+
+  Color readerInkColor(Brightness brightness) {
+    switch (readerSurface.value) {
+      case 'sepia':
+        return AppColors.inkSepia;
+      case 'oled':
+        return AppColors.inkOled;
+      default:
+        return brightness == Brightness.dark ? Colors.white : Colors.black;
+    }
+  }
+
+  bool readerIsDarkSurface(Brightness brightness) {
+    if (readerSurface.value == 'sepia') return false;
+    if (readerSurface.value == 'oled') return true;
+    return brightness == Brightness.dark;
+  }
+
+  void setActivePlanDay({
+    required String planId,
+    required String planTitle,
+    required int dayNumber,
+    required String book,
+    required int chapter,
+  }) {
+    activePlanDay.value = <String, dynamic>{
+      'planId': planId,
+      'planTitle': planTitle,
+      'dayNumber': dayNumber,
+      'book': book,
+      'chapter': chapter,
+    };
+  }
+
+  void clearActivePlanDay() {
+    activePlanDay.value = null;
   }
 
   String _loadThemePref() {
@@ -484,12 +581,40 @@ class AppController extends GetxController {
     }
   }
 
-  void navigateToVerse(String book, int chapter, int verse) {
-    updateBookSelection(book, chapter);
+  // Gene - Dec, 26, 2026: record previous passage in return stack before jumping to another verse
+  // void navigateToVerse(String book, int chapter, int verse) {
+  //   updateBookSelection(book, chapter);
+  //   final bibleController = Get.find<BibleController>();
+  //   bibleController.pendingScrollVerseIndex = verse - 1;
+  //   bibleController.loadChapter(book, chapter);
+  //   navigateToPage(AppConstants.biblePageIndex); // Go to Bible tab
+  // }
+  void navigateToVerse(
+    String book,
+    int chapter,
+    int verse, {
+    bool recordReturnPoint = true,
+  }) {
     final bibleController = Get.find<BibleController>();
+    if (recordReturnPoint &&
+        (bookSelected.value != book || selectedChapter.value != chapter)) {
+      bibleController.recordReturnPassage(
+        bookSelected.value,
+        selectedChapter.value,
+      );
+    }
+    updateBookSelection(book, chapter);
     bibleController.pendingScrollVerseIndex = verse - 1;
     bibleController.loadChapter(book, chapter);
     navigateToPage(AppConstants.biblePageIndex); // Go to Bible tab
+  }
+
+  Future<void> toggleCurrentChapterRead() async {
+    await ReadingProgressService.toggleChapterRead(
+      bookSelected.value,
+      selectedChapter.value,
+    );
+    notifyReadingProgressChanged();
   }
 
   void navigateToPage(int index) {

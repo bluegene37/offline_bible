@@ -15,12 +15,21 @@ class FloatingNavigation extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Obx(() {
-      final int currentChapter = appController.selectedChapter.value;
-      final String currentBook = appController.bookSelected.value;
-      final int lastChapter = appController.lastChapter;
+      // Gene - Dec, 26, 2026: show cross-book destination labels so readers can keep going past book edges
+      // final int currentChapter = appController.selectedChapter.value;
+      // final String currentBook = appController.bookSelected.value;
+      // final int lastChapter = appController.lastChapter;
+      //
+      // final bool canGoBack = currentChapter > 1;
+      // final bool canGoForward = currentChapter < lastChapter;
+      // Touch reactive fields so this rebuilds on every chapter/book change.
+      appController.selectedChapter.value;
+      appController.bookSelected.value;
+      final prevLocation = bibleController.previousChapterLocation;
+      final nextLocation = bibleController.nextChapterLocation;
 
-      final bool canGoBack = currentChapter > 1;
-      final bool canGoForward = currentChapter < lastChapter;
+      final bool canGoBack = prevLocation != null;
+      final bool canGoForward = nextLocation != null;
 
       // Gene - Dec, 25, 2026: use minHeight instead of fixed height so scaled text does not clip
       // return Container(
@@ -58,9 +67,7 @@ class FloatingNavigation extends StatelessWidget {
                     context,
                     appController,
                     icon: Icons.arrow_back_ios_new,
-                    label: canGoBack
-                        ? '$currentBook ${currentChapter - 1}'
-                        : 'First Chapter',
+                    label: canGoBack ? prevLocation.label : 'Start of Bible',
                     onPressed: canGoBack
                         ? () {
                             HapticFeedback.selectionClick();
@@ -98,9 +105,7 @@ class FloatingNavigation extends StatelessWidget {
                     context,
                     appController,
                     icon: Icons.arrow_forward_ios,
-                    label: canGoForward
-                        ? '$currentBook ${currentChapter + 1}'
-                        : 'Last Chapter',
+                    label: canGoForward ? nextLocation.label : 'End of Bible',
                     onPressed: canGoForward
                         ? () {
                             HapticFeedback.selectionClick();

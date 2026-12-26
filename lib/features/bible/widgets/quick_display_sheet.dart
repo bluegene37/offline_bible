@@ -28,8 +28,11 @@ class QuickDisplaySheet extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: Padding(
+          // Gene - Dec, 26, 2026: use 16px horizontal padding so SegmentedButton fits on 320px screens at 1.5x scale
+          // padding:
+          //     const EdgeInsets.only(bottom: 24, left: 24, right: 24, top: 12),
           padding:
-              const EdgeInsets.only(bottom: 24, left: 24, right: 24, top: 12),
+              const EdgeInsets.only(bottom: 24, left: 16, right: 16, top: 12),
           // Scrollable because the sheet is now tall enough to overrun a short
           // screen once the system text scale is turned up.
           child: SingleChildScrollView(
@@ -69,27 +72,125 @@ class QuickDisplaySheet extends StatelessWidget {
                 const SizedBox(height: 16),
 
                 // Theme Toggle
-                Obx(() => SegmentedButton<String>(
-                      segments: const [
-                        ButtonSegment(
-                            value: 'light',
-                            icon: Icon(Icons.light_mode),
-                            label: Text('Light')),
-                        ButtonSegment(
-                            value: 'dark',
-                            icon: Icon(Icons.dark_mode),
-                            label: Text('Dark')),
-                        ButtonSegment(
-                            value: 'system',
-                            icon: Icon(Icons.settings_system_daydream),
-                            label: Text('System')),
-                      ],
-                      selected: {appController.themePref.value},
-                      onSelectionChanged: (Set<String> newSelection) {
-                        appController.setThemePref(newSelection.first, context);
-                      },
-                    )),
-                const SizedBox(height: 24),
+                // Gene - Dec, 26, 2026: tighten SegmentedButton horizontal padding so Light/Dark/System fits at 320px @ 1.5x
+                SizedBox(
+                  width: double.infinity,
+                  child: Obx(() => SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 6),
+                          ),
+                        ),
+                        segments: const [
+                          ButtonSegment(
+                              value: 'light',
+                              icon: Icon(Icons.light_mode, size: 18),
+                              label: FittedBox(
+                                  fit: BoxFit.scaleDown, child: Text('Light'))),
+                          ButtonSegment(
+                              value: 'dark',
+                              icon: Icon(Icons.dark_mode, size: 18),
+                              label: FittedBox(
+                                  fit: BoxFit.scaleDown, child: Text('Dark'))),
+                          ButtonSegment(
+                              value: 'system',
+                              icon: Icon(Icons.settings_system_daydream,
+                                  size: 18),
+                              label: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('System'))),
+                        ],
+                        selected: {appController.themePref.value},
+                        onSelectionChanged: (Set<String> newSelection) {
+                          appController.setThemePref(
+                              newSelection.first, context);
+                        },
+                      )),
+                ),
+                const SizedBox(height: 16),
+
+                // Gene - Dec, 26, 2026: add reader surface preset (Default, Sepia, OLED Black) and Verses/Paragraph layout toggle
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Reading Surface',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: Obx(() => SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 6),
+                          ),
+                        ),
+                        segments: const [
+                          ButtonSegment(
+                            value: 'default',
+                            label: FittedBox(
+                                fit: BoxFit.scaleDown, child: Text('Default')),
+                          ),
+                          ButtonSegment(
+                            value: 'sepia',
+                            label: FittedBox(
+                                fit: BoxFit.scaleDown, child: Text('Sepia')),
+                          ),
+                          ButtonSegment(
+                            value: 'oled',
+                            label: FittedBox(
+                                fit: BoxFit.scaleDown, child: Text('OLED')),
+                          ),
+                        ],
+                        selected: {appController.readerSurface.value},
+                        onSelectionChanged: (selection) =>
+                            appController.setReaderSurface(selection.first),
+                      )),
+                ),
+                const SizedBox(height: 16),
+
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Reading Layout',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: Obx(() => SegmentedButton<bool>(
+                        showSelectedIcon: false,
+                        style: const ButtonStyle(
+                          padding: WidgetStatePropertyAll(
+                            EdgeInsets.symmetric(horizontal: 6),
+                          ),
+                        ),
+                        segments: const [
+                          ButtonSegment(
+                            value: false,
+                            icon: Icon(Icons.format_list_numbered_rounded,
+                                size: 18),
+                            label: FittedBox(
+                                fit: BoxFit.scaleDown, child: Text('Verses')),
+                          ),
+                          ButtonSegment(
+                            value: true,
+                            icon: Icon(Icons.notes_rounded, size: 18),
+                            label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Paragraph')),
+                          ),
+                        ],
+                        selected: {appController.paragraphMode.value},
+                        onSelectionChanged: (selection) =>
+                            appController.toggleParagraphMode(selection.first),
+                      )),
+                ),
+                const SizedBox(height: 20),
 
                 // Font Size
                 Row(

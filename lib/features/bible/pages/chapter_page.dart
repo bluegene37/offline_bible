@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../core/controllers/app_controller.dart';
 import '../../../core/constants/app_constants.dart';
+// Gene - Dec, 26, 2026: display read checkmarks and progress counts on ChapterPage
+import '../../../core/services/reading_progress_service.dart';
 import '../controllers/bible_controller.dart';
 import '../models/book_model.dart';
 
@@ -38,6 +40,8 @@ class _ChapterPageState extends State<ChapterPage> {
       body: Obx(() {
         final bibleController = Get.find<BibleController>();
         final bookName = appController.bookSelected.value;
+        appController.readingProgressTick.value;
+        final readCount = ReadingProgressService.readCountForBook(bookName);
 
         // Gene - Dec, 25, 2026: check isLoadingChapters instead of shared isLoading flag
         // if (bibleController.isLoading.value &&
@@ -110,8 +114,11 @@ class _ChapterPageState extends State<ChapterPage> {
                             ),
                           ),
                           const SizedBox(height: 2),
+                          // Gene - Dec, 26, 2026: include completed chapter count in the book header subtitle
                           Text(
-                            '${chapters.length} ${chapters.length == 1 ? "Chapter" : "Chapters"} • Select a chapter',
+                            readCount > 0
+                                ? '${chapters.length} ${chapters.length == 1 ? "Chapter" : "Chapters"} • $readCount read'
+                                : '${chapters.length} ${chapters.length == 1 ? "Chapter" : "Chapters"} • Select a chapter',
                             style: TextStyle(
                               fontSize: 12,
                               color: isDark ? Colors.white60 : Colors.black54,
@@ -164,34 +171,60 @@ class _ChapterPageState extends State<ChapterPage> {
             final chapter = chapters[index];
             final isSelected =
                 controller.selectedChapter.value == chapter.chapter;
+            final isRead = ReadingProgressService.isChapterRead(
+              controller.bookSelected.value,
+              chapter.chapter,
+            );
 
             return GridTile(
-              child: InkWell(
-                onTap: () => _selectChapter(chapter.chapter, controller),
-                child: Container(
-                  margin: const EdgeInsets.all(5.0),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isSelected ? (controller.activeThemeShade) : null,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        chapter.chapter.toString(),
-                        maxLines: 1,
-                        style: TextStyle(
-                          fontSize: fontSize,
-                          fontWeight:
-                              isSelected ? FontWeight.bold : FontWeight.w300,
-                          color: isSelected
-                              ? (controller.themeMode.value
-                                  ? Colors.white
-                                  : Colors.black)
-                              : null,
+              child: Semantics(
+                button: true,
+                selected: isSelected,
+                label: isRead
+                    ? 'Chapter ${chapter.chapter}, read'
+                    : 'Chapter ${chapter.chapter}',
+                child: InkWell(
+                  onTap: () => _selectChapter(chapter.chapter, controller),
+                  child: Container(
+                    margin: const EdgeInsets.all(5.0),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isSelected
+                          ? (controller.activeThemeShade)
+                          : (isRead
+                              ? controller.activeThemeColor
+                                  .withValues(alpha: 0.12)
+                              : null),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Text(
+                          chapter.chapter.toString(),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: fontSize,
+                            fontWeight:
+                                isSelected ? FontWeight.bold : FontWeight.w300,
+                            color: isSelected
+                                ? (controller.themeMode.value
+                                    ? Colors.white
+                                    : Colors.black)
+                                : null,
+                          ),
                         ),
-                      ),
-                    ],
+                        if (isRead)
+                          Positioned(
+                            top: 4,
+                            right: 4,
+                            child: Icon(
+                              Icons.check_circle,
+                              size: 13,
+                              color: controller.activeThemeColor,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

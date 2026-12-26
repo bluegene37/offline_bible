@@ -5,6 +5,8 @@ import '../../../core/controllers/app_controller.dart';
 import '../../../core/services/storage_service.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../bible/controllers/bible_controller.dart';
+// Gene - Dec, 26, 2026: parse direct Scripture references like "John 3:16" from search queries
+import '../services/reference_parser.dart';
 
 class BibleSearchController extends GetxController {
   final TextEditingController textController = TextEditingController();
@@ -13,6 +15,10 @@ class BibleSearchController extends GetxController {
   final RxList<Map<String, dynamic>> searchHistory =
       <Map<String, dynamic>>[].obs;
   final RxString searchScope = 'All'.obs;
+  // Gene - Dec, 26, 2026: track whole-word mode, live parsed reference, and active book result filter
+  final RxBool wholeWordsOnly = false.obs;
+  final Rxn<ParsedReference> parsedReference = Rxn<ParsedReference>();
+  final RxString selectedResultBook = ''.obs;
 
   @override
   void onInit() {
@@ -40,14 +46,32 @@ class BibleSearchController extends GetxController {
         .toList();
   }
 
+  // Gene - Dec, 26, 2026: parse references, reset book filter, and forward whole-word option to searchVerses
+  // void performSearch(String query) {
+  //   if (query.trim().isEmpty) return;
+  //
+  //   searchQuery.value = query;
+  //   hideHistory.value = true;
+  //
+  //   final bibleController = Get.find<BibleController>();
+  //   bibleController.searchVerses(query, scope: searchScope.value);
+  //
+  //   _saveToHistory(query);
+  // }
   void performSearch(String query) {
     if (query.trim().isEmpty) return;
 
     searchQuery.value = query;
     hideHistory.value = true;
+    selectedResultBook.value = '';
+    parsedReference.value = ReferenceParser.parse(query);
 
     final bibleController = Get.find<BibleController>();
-    bibleController.searchVerses(query, scope: searchScope.value);
+    bibleController.searchVerses(
+      query,
+      scope: searchScope.value,
+      wholeWordsOnly: wholeWordsOnly.value,
+    );
 
     _saveToHistory(query);
   }
@@ -56,6 +80,9 @@ class BibleSearchController extends GetxController {
     searchQuery.value = '';
     textController.clear();
     hideHistory.value = false;
+    // Gene - Dec, 26, 2026: clear live reference preview and book filter on reset
+    parsedReference.value = null;
+    selectedResultBook.value = '';
 
     // Gene - Dec, 25, 2026: cancel any in-flight search so stale results do not overwrite the cleared state
     if (Get.isRegistered<BibleController>()) {
@@ -69,10 +96,19 @@ class BibleSearchController extends GetxController {
     FocusScope.of(context).unfocus();
   }
 
+  // Gene - Dec, 26, 2026: update live direct reference preview as user types
+  // void updateQuery(String query) {
+  //   if (query.isEmpty) {
+  //     searchQuery.value = query;
+  //     hideHistory.value = false;
+  //   }
+  // }
   void updateQuery(String query) {
+    parsedReference.value = ReferenceParser.parse(query);
     if (query.isEmpty) {
       searchQuery.value = query;
       hideHistory.value = false;
+      selectedResultBook.value = '';
     }
   }
 
@@ -104,13 +140,30 @@ class BibleSearchController extends GetxController {
     _loadSearchHistory();
   }
 
+  // Gene - Dec, 26, 2026: keep reference parse, book filter, and whole-word option in sync on history tap
+  // void selectHistoryItem(String query) {
+  //   searchQuery.value = query;
+  //   textController.text = query;
+  //   hideHistory.value = true;
+  //
+  //   final bibleController = Get.find<BibleController>();
+  //   bibleController.searchVerses(query, scope: searchScope.value);
+  //
+  //   _saveToHistory(query);
+  // }
   void selectHistoryItem(String query) {
     searchQuery.value = query;
     textController.text = query;
     hideHistory.value = true;
+    selectedResultBook.value = '';
+    parsedReference.value = ReferenceParser.parse(query);
 
     final bibleController = Get.find<BibleController>();
-    bibleController.searchVerses(query, scope: searchScope.value);
+    bibleController.searchVerses(
+      query,
+      scope: searchScope.value,
+      wholeWordsOnly: wholeWordsOnly.value,
+    );
 
     _saveToHistory(query);
   }
@@ -140,5 +193,17 @@ class BibleSearchController extends GetxController {
     if (searchQuery.isNotEmpty) {
       performSearch(searchQuery.value);
     }
+  }
+
+  // Gene - Dec, 26, 2026: toggle whole-word matching and filter results by book
+  void toggleWholeWords() {
+    wholeWordsOnly.value = !wholeWordsOnly.value;
+    if (searchQuery.isNotEmpty) {
+      performSearch(searchQuery.value);
+    }
+  }
+
+  void setResultBookFilter(String book) {
+    selectedResultBook.value = selectedResultBook.value == book ? '' : book;
   }
 }

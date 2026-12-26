@@ -84,22 +84,45 @@ class SearchHistoryList extends StatelessWidget {
             Expanded(
               child: Obx(() {
                 if (controller.searchHistory.isEmpty) {
+                  // Gene - Dec, 26, 2026: make empty search history scrollable so short screens at 1.6x text scale never clip
+                  // return Center(
+                  //   child: Column(
+                  //     mainAxisAlignment: MainAxisAlignment.center,
+                  //     children: [
+                  //       Icon(Icons.manage_search,
+                  //           size: 64, color: Colors.grey.shade400),
+                  //       const SizedBox(height: 16),
+                  //       Text(
+                  //         'No search history',
+                  //         style: TextStyle(
+                  //           fontSize: 18,
+                  //           color: Colors.grey.shade600,
+                  //           fontWeight: FontWeight.w500,
+                  //         ),
+                  //       ),
+                  //     ],
+                  //   ),
+                  // );
                   return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.manage_search,
-                            size: 64, color: Colors.grey.shade400),
-                        const SizedBox(height: 16),
-                        Text(
-                          'No search history',
-                          style: TextStyle(
-                            fontSize: 18,
-                            color: Colors.grey.shade600,
-                            fontWeight: FontWeight.w500,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.manage_search,
+                              size: 56, color: Colors.grey.shade400),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No search history',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 18,
+                              color: Colors.grey.shade600,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
                 }
